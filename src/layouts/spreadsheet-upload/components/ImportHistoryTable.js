@@ -8,6 +8,18 @@ import { getImportJobs } from "api/csvImport";
 
 const DEFAULT_LIMIT = 20;
 
+// BUG-161: a stored file name, or null when there is none (empty, null or missing).
+const fileNameOf = (job) =>
+  typeof job.filename === "string" && job.filename.trim() !== "" ? job.filename : null;
+
+// Long names are cut with an ellipsis in the cell; the full name is the hover text.
+const FILE_CELL_SX = {
+  maxWidth: 240,
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+  whiteSpace: "nowrap",
+};
+
 const STATUS_COLOR = {
   COMPLETED: "success",
   FAILED:    "error",
@@ -59,6 +71,7 @@ function ImportHistoryTable({ canSeeAll, refreshKey }) {
               <TableHead>
                 <TableRow>
                   <TableCell>Date</TableCell>
+                  <TableCell>File</TableCell>
                   <TableCell>Domain</TableCell>
                   <TableCell>Market</TableCell>
                   <TableCell>Status</TableCell>
@@ -74,6 +87,9 @@ function ImportHistoryTable({ canSeeAll, refreshKey }) {
                   <TableRow key={job.job_id ?? job.id}>
                     <TableCell>
                       {job.started_at ? new Date(job.started_at).toLocaleString() : "—"}
+                    </TableCell>
+                    <TableCell sx={FILE_CELL_SX} title={fileNameOf(job) ?? undefined}>
+                      {fileNameOf(job) ?? "—"}
                     </TableCell>
                     <TableCell>{job.domain || "—"}</TableCell>
                     <TableCell>{job.market || "—"}</TableCell>
