@@ -6,11 +6,23 @@ import "../spreadsheet-upload.css";
 
 const MAX_BYTES = 25 * 1024 * 1024; // 25 MB per D2
 
+// BUG-149 (Lead decision 2026-12-01): the screen takes Excel workbooks only,
+// the same as the templates. .csv and .xls are not read.
+export const ONLY_XLSX_MESSAGE =
+  "Only Excel workbooks (.xlsx) can be uploaded. Save the file as .xlsx and try again.";
+export const isXlsx = (f) => (f?.name || "").toLowerCase().endsWith(".xlsx");
+
 function FileDropzone({ file, onChange }) {
   const inputRef = useRef(null);
   const [dragover, setDragover] = useState(false);
+  const [notice, setNotice] = useState(null);
 
   const accept = (f) => {
+    if (!isXlsx(f)) {
+      setNotice(ONLY_XLSX_MESSAGE);
+      return; // send nothing
+    }
+    setNotice(null);
     if (f.size > MAX_BYTES) {
       // eslint-disable-next-line no-alert
       window.alert(`File too large — max 25 MB. (${(f.size / 1024 / 1024).toFixed(1)} MB selected)`);
@@ -45,7 +57,7 @@ function FileDropzone({ file, onChange }) {
         ref={inputRef}
         hidden
         type="file"
-        accept=".csv,.xlsx,.xls"
+        accept=".xlsx"
         onChange={handleInput}
       />
       {file ? (
@@ -63,9 +75,14 @@ function FileDropzone({ file, onChange }) {
             Drag spreadsheet here, or click to browse
           </MDTypography>
           <MDTypography variant="caption" color="text">
-            Supported: .csv, .xlsx, .xls &middot; max 25 MB
+            Supported: Excel workbook (.xlsx) &middot; max 25 MB
           </MDTypography>
         </>
+      )}
+      {notice && (
+        <MDTypography variant="caption" color="error" role="alert">
+          {notice}
+        </MDTypography>
       )}
     </MDBox>
   );
