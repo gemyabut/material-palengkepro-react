@@ -329,7 +329,7 @@ export default function Dashboard() {
                 <ComplexStatisticsCard
                   color="info"
                   icon={<Icon fontSize="large">groups</Icon>}
-                  title="Total Tenants"
+                  title="Tenants with active lease"
                   count={stats.kpis?.occupancy?.total_tenants ?? 0}
                   percentage={{ color: "success", amount: "", label: "" }}
                 />
@@ -437,7 +437,7 @@ export default function Dashboard() {
                 <ComplexStatisticsCard
                   color="success"
                   icon={<Icon fontSize="large">groups</Icon>}
-                  title="Total Tenants"
+                  title="Tenants with active lease"
                   count={stats.kpis?.occupancy?.total_tenants ?? 0}
                   percentage={{ color: "success", amount: "", label: "" }}
                 />
