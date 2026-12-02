@@ -69,13 +69,21 @@ export const bulkDeleteTenants = async (ids) => {
   return new Promise((resolve) => setTimeout(() => resolve({ deleted: deletedCount, ids }), 200));
 };
 
+// ---- REACTIVATE (BUG-157) ----
+export const reactivateTenant = async (id) => {
+  tenants = tenants.map((t) => (t.id === id ? { ...t, status: "ACTIVE" } : t));
+  return new Promise((resolve) =>
+    setTimeout(() => resolve({ detail: "Tenant reactivated." }), 100)
+  );
+};
+
 // ---- BULK DEACTIVATE ----
 export const bulkDeactivateTenants = async (ids) => {
   let updatedCount = 0;
   tenants = tenants.map((t) => {
     if (ids.includes(t.id)) {
       updatedCount += 1;
-      return { ...t, status: "inactive", last_updated: new Date().toISOString() };
+      return { ...t, status: "INACTIVE", last_updated: new Date().toISOString() };
     }
     return t;
   });

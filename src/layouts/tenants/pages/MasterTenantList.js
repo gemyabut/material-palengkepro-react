@@ -23,6 +23,7 @@ import MDTypography from "components/MDTypography";
 import TenantTable from "../components/TenantTable";
 import BulkActionBar from "../components/BulkActionBar";
 import CommunicationDialog from "../components/CommunicationDialog";
+import ReactivateTenantDialog from "../components/ReactivateTenantDialog";
 import TenantForm from "../components/TenantForm";
 
 import {
@@ -73,6 +74,7 @@ export default function MasterTenantList() {
   const [commLoading, setCommLoading] = useState(false);
   const [commError, setCommError] = useState(null);
   const [snackbar, setSnackbar] = useState({ open: false, message: "", severity: "info" });
+  const [reactivateTarget, setReactivateTarget] = useState(null);
   const [showForm, setShowForm] = useState(false);
   const [editTenant, setEditTenant] = useState(null);
 
@@ -241,6 +243,7 @@ export default function MasterTenantList() {
                 setShowForm(true);
               }}
               onDeactivate={handleDeactivate}
+              onReactivate={setReactivateTarget}
               showCheckbox={allowBulk}
               search={search}
               onSearchChange={setSearch}
@@ -285,6 +288,22 @@ export default function MasterTenantList() {
         onClose={() => setShowForm(false)}
         user={user}
         loading={loading}
+      />
+
+      <ReactivateTenantDialog
+        tenant={reactivateTarget}
+        onClose={() => setReactivateTarget(null)}
+        onReactivated={() => {
+          setSnackbar({ open: true, message: "Tenant reactivated.", severity: "success" });
+          fetchTenants();
+        }}
+        onError={(err) =>
+          setSnackbar({
+            open: true,
+            message: err?.response?.data?.detail || "Failed to reactivate tenant.",
+            severity: "error",
+          })
+        }
       />
 
       <CommunicationDialog

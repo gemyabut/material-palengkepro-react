@@ -39,6 +39,12 @@ export async function deactivateTenant(id) {
   return data;
 }
 
+// BUG-157: the way back from Off. 400 unless the tenant is inactive.
+export async function reactivateTenant(id) {
+  const { data } = await apiClient.post(`/tenants/${id}/reactivate/`);
+  return data;
+}
+
 // Bulk
 export async function bulkDeactivateTenants(ids = []) {
   const { data } = await apiClient.post("/tenants/bulk-deactivate/", { ids });

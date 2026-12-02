@@ -24,6 +24,7 @@ import {
 import SearchIcon from "@mui/icons-material/Search";
 import PropTypes from "prop-types";
 import { canEdit, canBulk } from "../../leases/utils/roleUtils";
+import { isInactiveStatus } from "../utils/tenantStatus";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -68,6 +69,7 @@ export default function TenantTable({
   onView,
   onEdit,
   onDeactivate,
+  onReactivate,
   search,
   onSearchChange,
   ordering,
@@ -238,9 +240,14 @@ export default function TenantTable({
                       {canEdit(user) && onEdit && (
                         <Button size="small" onClick={() => onEdit(t.id)}>Edit</Button>
                       )}
-                      {canBulk(user) && onDeactivate && (
+                      {canBulk(user) && onDeactivate && !isInactiveStatus(t.status) && (
                         <Button size="small" color="error" onClick={() => onDeactivate(t.id)}>
                           Off
+                        </Button>
+                      )}
+                      {canBulk(user) && onReactivate && isInactiveStatus(t.status) && (
+                        <Button size="small" color="success" onClick={() => onReactivate(t)}>
+                          Reactivate
                         </Button>
                       )}
                     </Stack>
@@ -275,6 +282,7 @@ TenantTable.propTypes = {
   onView: PropTypes.func,
   onEdit: PropTypes.func,
   onDeactivate: PropTypes.func,
+  onReactivate: PropTypes.func,
   search: PropTypes.string,
   onSearchChange: PropTypes.func,
   ordering: PropTypes.string,
