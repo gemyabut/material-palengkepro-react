@@ -7,6 +7,7 @@ import BulkActionBar from "../components/BulkActionBar";
 import TenantForm from "../components/TenantForm";
 import TenantDetail from "../components/TenantDetail";
 import CommunicationDialog from "../components/CommunicationDialog";
+import ReactivateTenantDialog from "../components/ReactivateTenantDialog";
 
 import {
   getTenants,
@@ -26,6 +27,7 @@ export default function TenantsPage() {
 
   // Data
   const [tenants, setTenants] = useState([]);
+  const [reactivateTarget, setReactivateTarget] = useState(null);
   const [loading, setLoading] = useState(true);
 
   // Selection
@@ -78,7 +80,7 @@ export default function TenantsPage() {
     setLoading(true);
     deactivateTenant(id)
       .then(() => {
-        setTenants((prev) => prev.map((t) => (t.id === id ? { ...t, status: "inactive" } : t)));
+        setTenants((prev) => prev.map((t) => (t.id === id ? { ...t, status: "INACTIVE" } : t)));
         setSelectedIds((prev) => prev.filter((tid) => tid !== id));
         alert("Tenant deactivated.");
       })
@@ -97,7 +99,7 @@ export default function TenantsPage() {
     Promise.all(selectedIds.map((id) => deactivateTenant(id)))
       .then(() => {
         setTenants((prev) =>
-          prev.map((t) => (selectedIds.includes(t.id) ? { ...t, status: "inactive" } : t))
+          prev.map((t) => (selectedIds.includes(t.id) ? { ...t, status: "INACTIVE" } : t))
         );
         setSelectedIds([]);
         alert("Selected tenants deactivated.");
@@ -193,7 +195,18 @@ export default function TenantsPage() {
         onEdit={handleEdit}
         onView={handleView}
         onDeactivate={handleDeactivate}
+        onReactivate={setReactivateTarget}
         showCheckbox={allowBulk}
+      />
+
+      <ReactivateTenantDialog
+        tenant={reactivateTarget}
+        onClose={() => setReactivateTarget(null)}
+        onReactivated={(t) => {
+          setTenants((prev) => prev.map((x) => (x.id === t.id ? { ...x, status: "ACTIVE" } : x)));
+          alert("Tenant reactivated.");
+        }}
+        onError={() => alert("Failed to reactivate tenant.")}
       />
 
       {/* Add/Edit Dialog */}

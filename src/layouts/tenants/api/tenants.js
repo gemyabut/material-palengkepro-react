@@ -14,6 +14,7 @@ export const getTenantPayments = source.getTenantPayments;
 export const addTenant = source.addTenant;
 export const updateTenant = source.updateTenant;
 export const deactivateTenant = source.deactivateTenant;
+export const reactivateTenant = source.reactivateTenant;
 
 // Bulk / CSV / Comms
 export const bulkDeactivateTenants = source.bulkDeactivateTenants;

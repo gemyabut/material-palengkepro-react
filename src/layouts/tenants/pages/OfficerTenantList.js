@@ -9,6 +9,7 @@ import TenantTable from "../components/TenantTable";
 import BulkActionBar from "../components/BulkActionBar";
 import TenantForm from "../components/TenantForm";
 import CommunicationDialog from "../components/CommunicationDialog";
+import ReactivateTenantDialog from "../components/ReactivateTenantDialog";
 
 import {
   getTenants,
@@ -29,6 +30,7 @@ export default function OfficerTenantList() {
   const allowBulk = canBulk(user);
 
   const [tenants, setTenants] = useState([]);
+  const [reactivateTarget, setReactivateTarget] = useState(null);
   const [loading, setLoading] = useState(true);
   const [selectedIds, setSelectedIds] = useState([]);
   const [showForm, setShowForm] = useState(false);
@@ -67,7 +69,7 @@ export default function OfficerTenantList() {
     setLoading(true);
     deactivateTenant(id)
       .then(() => {
-        setTenants((prev) => prev.map((t) => (t.id === id ? { ...t, status: "inactive" } : t)));
+        setTenants((prev) => prev.map((t) => (t.id === id ? { ...t, status: "INACTIVE" } : t)));
         setSelectedIds((prev) => prev.filter((tid) => tid !== id));
         toast.success("Tenant deactivated.");
       })
@@ -86,7 +88,7 @@ export default function OfficerTenantList() {
     Promise.all(selectedIds.map((id) => deactivateTenant(id)))
       .then(() => {
         setTenants((prev) =>
-          prev.map((t) => (selectedIds.includes(t.id) ? { ...t, status: "inactive" } : t))
+          prev.map((t) => (selectedIds.includes(t.id) ? { ...t, status: "INACTIVE" } : t))
         );
         setSelectedIds([]);
         toast.success("Selected tenants deactivated.");
@@ -186,6 +188,7 @@ export default function OfficerTenantList() {
             onEdit={handleEdit}
             onView={handleView}
             onDeactivate={handleDeactivate}
+            onReactivate={setReactivateTarget}
             showCheckbox={allowBulk}
             search={search}
             onSearchChange={(val) => setSearch(val)}
@@ -202,6 +205,18 @@ export default function OfficerTenantList() {
         onClose={() => setShowForm(false)}
         user={user}
         loading={loading}
+      />
+
+      <ReactivateTenantDialog
+        tenant={reactivateTarget}
+        onClose={() => setReactivateTarget(null)}
+        onReactivated={(t) => {
+          setTenants((prev) => prev.map((x) => (x.id === t.id ? { ...x, status: "ACTIVE" } : x)));
+          toast.success("Tenant reactivated.");
+        }}
+        onError={(err) =>
+          toast.error(err?.response?.data?.detail || "Failed to reactivate tenant.")
+        }
       />
 
       <CommunicationDialog
