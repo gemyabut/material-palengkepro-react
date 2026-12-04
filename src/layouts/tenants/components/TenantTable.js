@@ -9,6 +9,7 @@ import {
   FormControl,
   InputAdornment,
   InputLabel,
+  LinearProgress,
   MenuItem,
   Select,
   Stack,
@@ -62,6 +63,7 @@ const SORT_OPTIONS = [
 export default function TenantTable({
   tenants,
   user,
+  loading,
   showCheckbox,
   selectedIds,
   onSelect,
@@ -133,6 +135,9 @@ export default function TenantTable({
         />
       </Stack>
 
+      {/* BUG-172: the table and its toolbar stay mounted while a list loads; progress shows here. */}
+      <Box sx={{ height: 4 }}>{loading && <LinearProgress aria-label="Loading tenants" />}</Box>
+
       {/* Table */}
       <TableContainer>
         <Table size="small">
@@ -143,6 +148,7 @@ export default function TenantTable({
                   <input
                     type="checkbox"
                     checked={tenants.length > 0 && selectedIds.length === tenants.length}
+                    disabled={loading}
                     onChange={(e) => onSelectAll?.(e.target.checked)}
                   />
                 </TableCell>
@@ -171,6 +177,7 @@ export default function TenantTable({
                       <input
                         type="checkbox"
                         checked={selectedIds.includes(t.id)}
+                        disabled={loading}
                         onChange={(e) =>
                           onSelect?.(
                             e.target.checked
@@ -238,15 +245,27 @@ export default function TenantTable({
                     <Stack direction="row" spacing={0.5}>
                       <Button size="small" onClick={() => onView?.(t.id)}>View</Button>
                       {canEdit(user) && onEdit && (
-                        <Button size="small" onClick={() => onEdit(t.id)}>Edit</Button>
+                        <Button size="small" disabled={loading} onClick={() => onEdit(t.id)}>
+                          Edit
+                        </Button>
                       )}
                       {canBulk(user) && onDeactivate && !isInactiveStatus(t.status) && (
-                        <Button size="small" color="error" onClick={() => onDeactivate(t.id)}>
+                        <Button
+                          size="small"
+                          color="error"
+                          disabled={loading}
+                          onClick={() => onDeactivate(t.id)}
+                        >
                           Off
                         </Button>
                       )}
                       {canBulk(user) && onReactivate && isInactiveStatus(t.status) && (
-                        <Button size="small" color="success" onClick={() => onReactivate(t)}>
+                        <Button
+                          size="small"
+                          color="success"
+                          disabled={loading}
+                          onClick={() => onReactivate(t)}
+                        >
                           Reactivate
                         </Button>
                       )}
@@ -260,7 +279,7 @@ export default function TenantTable({
               <TableRow>
                 <TableCell colSpan={colSpan} align="center" sx={{ py: 4 }}>
                   <Typography variant="body2" color="text.secondary">
-                    No tenants found.
+                    {loading ? "Loading tenants…" : "No tenants found."}
                   </Typography>
                 </TableCell>
               </TableRow>
@@ -275,6 +294,7 @@ export default function TenantTable({
 TenantTable.propTypes = {
   tenants: PropTypes.arrayOf(PropTypes.object),
   user: PropTypes.shape({ role: PropTypes.string }),
+  loading: PropTypes.bool,
   showCheckbox: PropTypes.bool,
   selectedIds: PropTypes.arrayOf(PropTypes.oneOfType([PropTypes.number, PropTypes.string])),
   onSelect: PropTypes.func,
@@ -293,6 +313,7 @@ TenantTable.propTypes = {
 
 TenantTable.defaultProps = {
   tenants: [],
+  loading: false,
   showCheckbox: false,
   selectedIds: [],
 };

@@ -1,7 +1,7 @@
 // src/layouts/tenants/pages/OfficerTenantList.js
 
 import React, { useState, useEffect } from "react";
-import { Stack, Box, Button, Paper, CircularProgress, Typography } from "@mui/material";
+import { Stack, Box, Button, Paper, Typography } from "@mui/material";
 import { toast } from "react-toastify";
 import { useNavigate } from "react-router-dom";
 
@@ -42,13 +42,25 @@ export default function OfficerTenantList() {
   const [ordering, setOrdering] = useState("full_name");
 
   useEffect(() => {
+    // BUG-172: a newer search makes this effect's cleanup run, so a slower reply to the
+    // older search can't replace the newer results or clear the newer loading flag.
+    let stale = false;
     setLoading(true);
     const params = { assigned_to: user?.id, ordering };
     if (search) params.search = search;
     getTenants(params)
-      .then((data) => setTenants(data.results || data))
-      .catch((err) => debugLog("Officer fetch tenants error:", err))
-      .finally(() => setLoading(false));
+      .then((data) => {
+        if (!stale) setTenants(data.results || data);
+      })
+      .catch((err) => {
+        if (!stale) debugLog("Officer fetch tenants error:", err);
+      })
+      .finally(() => {
+        if (!stale) setLoading(false);
+      });
+    return () => {
+      stale = true;
+    };
   }, [user?.id, search, ordering]);
 
   const handleAdd = () => {
@@ -174,28 +186,23 @@ export default function OfficerTenantList() {
       />
 
       <Paper sx={{ p: 0 }}>
-        {loading ? (
-          <Stack alignItems="center" justifyContent="center" sx={{ p: 6 }}>
-            <CircularProgress />
-          </Stack>
-        ) : (
-          <TenantTable
-            tenants={tenants}
-            user={user}
-            selectedIds={selectedIds}
-            onSelect={setSelectedIds}
-            onSelectAll={(checked) => setSelectedIds(checked ? tenants.map((t) => t.id) : [])}
-            onEdit={handleEdit}
-            onView={handleView}
-            onDeactivate={handleDeactivate}
-            onReactivate={setReactivateTarget}
-            showCheckbox={allowBulk}
-            search={search}
-            onSearchChange={(val) => setSearch(val)}
-            ordering={ordering}
-            onOrderingChange={(val) => setOrdering(val)}
-          />
-        )}
+        <TenantTable
+          tenants={tenants}
+          user={user}
+          loading={loading}
+          selectedIds={selectedIds}
+          onSelect={setSelectedIds}
+          onSelectAll={(checked) => setSelectedIds(checked ? tenants.map((t) => t.id) : [])}
+          onEdit={handleEdit}
+          onView={handleView}
+          onDeactivate={handleDeactivate}
+          onReactivate={setReactivateTarget}
+          showCheckbox={allowBulk}
+          search={search}
+          onSearchChange={(val) => setSearch(val)}
+          ordering={ordering}
+          onOrderingChange={(val) => setOrdering(val)}
+        />
       </Paper>
 
       <TenantForm
