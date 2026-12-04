@@ -104,7 +104,7 @@ export default function AgingDashboard() {
         {!loading && data && (
           <>
             {/* KPI cards */}
-            <AgingKPICards byBucket={data.by_bucket} />
+            <AgingKPICards byBucket={data.by_bucket} byTenant={data.by_tenant} />
 
             {/* Bar chart + summary stats */}
             <Grid container spacing={3} mb={3}>
