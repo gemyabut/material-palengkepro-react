@@ -4,11 +4,25 @@
 // page/page_size fetch inline in MasterTenantList.js (and sent the wrong
 // param names entirely, the original bug). Now built on the same shared
 // core as useStalls/useLeases, matching that pattern for consistency.
-import { useCallback } from "react";
+import { useCallback, useRef } from "react";
 import { getTenants } from "../api/tenants";
 import usePaginatedResource from "../../../hooks/usePaginatedResource";
 
+const NEVER = () => new Promise(() => {});
+
 export default function useTenants({ initialPageSize = 20, initialOrdering = "full_name" } = {}) {
+  // BUG-172: only the latest request may update the list. A slower reply to an older
+  // search is parked (never settles), so it can neither replace the newer results nor
+  // clear the newer request's loading flag.
+  const latestRequest = useRef(0);
+  const getLatestTenants = useCallback((params) => {
+    const mine = ++latestRequest.current;
+    return getTenants(params).then(
+      (result) => (mine === latestRequest.current ? result : NEVER()),
+      (err) => (mine === latestRequest.current ? Promise.reject(err) : NEVER())
+    );
+  }, []);
+
   const {
     items: tenants,
     total: totalCount,
@@ -21,7 +35,7 @@ export default function useTenants({ initialPageSize = 20, initialOrdering = "fu
     setPageSize: setRowsPerPage,
     updateFilters,
     refresh: fetchTenants,
-  } = usePaginatedResource(getTenants, {
+  } = usePaginatedResource(getLatestTenants, {
     initialPageSize,
     initialFilters: { ordering: initialOrdering },
   });

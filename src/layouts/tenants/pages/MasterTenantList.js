@@ -5,7 +5,6 @@ import {
   Box,
   Stack,
   Paper,
-  CircularProgress,
   Snackbar,
   Pagination,
   MenuItem,
@@ -223,62 +222,56 @@ export default function MasterTenantList() {
       />
 
       <Paper sx={{ mt: 2 }}>
-        {loading ? (
-          <Stack alignItems="center" justifyContent="center" sx={{ p: 6 }}>
-            <CircularProgress />
-          </Stack>
-        ) : (
-          <>
-            <TenantTable
-              tenants={tenants}
-              user={user}
-              loading={loading}
-              selectedIds={selectedIds}
-              onSelect={setSelectedIds}
-              onSelectAll={(checked) => setSelectedIds(checked ? tenants.map((t) => t.id) : [])}
-              onView={(id) => navigate(`/tenants/${id}`)}
-              onEdit={(id) => {
-                const tenant = tenants.find((t) => t.id === id);
-                setEditTenant(tenant);
-                setShowForm(true);
-              }}
-              onDeactivate={handleDeactivate}
-              onReactivate={setReactivateTarget}
-              showCheckbox={allowBulk}
-              search={search}
-              onSearchChange={setSearch}
-              ordering={ordering}
-              onOrderingChange={setOrdering}
-              incompleteContactOnly={incompleteContact}
-              onIncompleteContactChange={setIncompleteContact}
+        <>
+          <TenantTable
+            tenants={tenants}
+            user={user}
+            loading={loading}
+            selectedIds={selectedIds}
+            onSelect={setSelectedIds}
+            onSelectAll={(checked) => setSelectedIds(checked ? tenants.map((t) => t.id) : [])}
+            onView={(id) => navigate(`/tenants/${id}`)}
+            onEdit={(id) => {
+              const tenant = tenants.find((t) => t.id === id);
+              setEditTenant(tenant);
+              setShowForm(true);
+            }}
+            onDeactivate={handleDeactivate}
+            onReactivate={setReactivateTarget}
+            showCheckbox={allowBulk}
+            search={search}
+            onSearchChange={setSearch}
+            ordering={ordering}
+            onOrderingChange={setOrdering}
+            incompleteContactOnly={incompleteContact}
+            onIncompleteContactChange={setIncompleteContact}
+          />
+          <Stack direction="row" justifyContent="space-between" alignItems="center" p={2}>
+            <FormControl sx={{ minWidth: 120 }} size="small">
+              <InputLabel>Rows per page</InputLabel>
+              <Select
+                value={rowsPerPage}
+                label="Rows per page"
+                onChange={(e) => {
+                  setPage(1);
+                  setRowsPerPage(parseInt(e.target.value, 10));
+                }}
+              >
+                {[20, 50, 100].map((val) => (
+                  <MenuItem key={val} value={val}>
+                    {val}
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+            <Pagination
+              count={Math.ceil(totalCount / rowsPerPage)}
+              page={page}
+              onChange={(e, val) => setPage(val)}
+              color="primary"
             />
-            <Stack direction="row" justifyContent="space-between" alignItems="center" p={2}>
-              <FormControl sx={{ minWidth: 120 }} size="small">
-                <InputLabel>Rows per page</InputLabel>
-                <Select
-                  value={rowsPerPage}
-                  label="Rows per page"
-                  onChange={(e) => {
-                    setPage(1);
-                    setRowsPerPage(parseInt(e.target.value, 10));
-                  }}
-                >
-                  {[20, 50, 100].map((val) => (
-                    <MenuItem key={val} value={val}>
-                      {val}
-                    </MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
-              <Pagination
-                count={Math.ceil(totalCount / rowsPerPage)}
-                page={page}
-                onChange={(e, val) => setPage(val)}
-                color="primary"
-              />
-            </Stack>
-          </>
-        )}
+          </Stack>
+        </>
       </Paper>
 
       <TenantForm
