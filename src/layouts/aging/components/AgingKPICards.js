@@ -1,6 +1,8 @@
 import React from "react";
 import Grid from "@mui/material/Grid";
+import PropTypes from "prop-types";
 import ComplexStatisticsCard from "examples/Cards/StatisticsCards/ComplexStatisticsCard";
+import { tenantsInBucket, tenantsLabel, pastDueShare } from "layouts/aging/utils/agingCards";
 
 const peso = (v) =>
   `₱${Number(v ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}`;
@@ -12,13 +14,10 @@ const BUCKET_CONFIG = [
   { key: "d90_plus", label: "90+ Days",    icon: "error",        color: "error"   },
 ];
 
-export default function AgingKPICards({ byBucket }) {
+export default function AgingKPICards({ byBucket, byTenant }) {
   if (!byBucket) return null;
 
-  const tenantCount = byBucket.tenant_count ?? 0;
-  const pastDue = Number(byBucket.past_due_over_30 ?? 0);
-  const total   = Number(byBucket.total ?? 0) || 1;
-  const pastDuePct = total > 0 ? Math.round((pastDue / total) * 100) : 0;
+  const pastDueShareText = pastDueShare(byBucket.past_due_over_30, byBucket.total);
 
   return (
     <Grid container spacing={3} mb={3}>
@@ -31,7 +30,7 @@ export default function AgingKPICards({ byBucket }) {
             count={peso(byBucket[key])}
             percentage={{
               color: "text",
-              amount: `${tenantCount} tenant${tenantCount !== 1 ? "s" : ""}`,
+              amount: tenantsLabel(tenantsInBucket(byTenant, key)),
               label: "with outstanding balance",
             }}
           />
@@ -46,7 +45,7 @@ export default function AgingKPICards({ byBucket }) {
           count={peso(byBucket.past_due_over_30)}
           percentage={{
             color: "error",
-            amount: `${pastDuePct}% of AR`,
+            amount: `${pastDueShareText}% of AR`,
             label: "overdue beyond 30 days",
           }}
         />
@@ -54,3 +53,8 @@ export default function AgingKPICards({ byBucket }) {
     </Grid>
   );
 }
+
+AgingKPICards.propTypes = {
+  byBucket: PropTypes.object,
+  byTenant: PropTypes.array,
+};
