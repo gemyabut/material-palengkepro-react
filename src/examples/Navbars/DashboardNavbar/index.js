@@ -48,6 +48,7 @@ import { useMaterialUIController, setTransparentNavbar, setMiniSidenav } from "c
 import { useAuth } from "context/AuthContext";
 import { TOP_TIER } from "constants/roles";
 import { fetchNotifications } from "api/notifications";
+import { clearSession, SIGN_IN_PATH } from "utils/session";
 
 const POLL_INTERVAL_MS = 60_000; // 60 s
 
@@ -89,9 +90,9 @@ function DashboardNavbar({ absolute, light, isMini }) {
       setNotifData(data);
     } catch (err) {
       if (err?.response?.status === 401) {
-        localStorage.removeItem("access_token");
-        sessionStorage.removeItem("access_token");
-        navigate("/authentication/sign-in", { replace: true });
+        // The axios client already tried the refresh token before a 401 reaches here: end the whole session.
+        clearSession();
+        navigate(SIGN_IN_PATH, { replace: true });
       }
       // Non-401 errors: keep last-known data (prevent flashing)
     } finally {

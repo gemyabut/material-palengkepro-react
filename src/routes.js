@@ -65,7 +65,6 @@ import Help from "layouts/help";
 import Support from "layouts/support";
 import About from "layouts/about";
 import SignIn from "layouts/authentication/sign-in";
-import SignUp from "layouts/authentication/sign-up";
 import ChangeTemporaryPassword from "layouts/authentication/change-temporary-password";
 import ForgotPassword from "layouts/authentication/forgot-password";
 import PasswordResetConfirm from "layouts/authentication/password-reset-confirm";
@@ -632,12 +631,13 @@ const routes = [
     route: "/authentication/change-temporary-password",
     component: <ChangeTemporaryPassword />,
   },
+  // BUG-178: public sign-up is gone (accounts are created by authorised users); the old address goes to sign-in.
   {
     type: "route",
-    name: "Sign Up",
-    key: "sign-up",
+    name: "Sign Up (removed)",
+    key: "sign-up-redirect",
     route: "/authentication/sign-up",
-    component: <SignUp />,
+    component: <Navigate to="/authentication/sign-in" replace />,
   },
   {
     type: "route",
