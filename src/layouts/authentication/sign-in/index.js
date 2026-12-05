@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Card,
   CardContent,
@@ -14,10 +14,12 @@ import {
   CircularProgress,
 } from "@mui/material";
 import { Visibility, VisibilityOff } from "@mui/icons-material";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
+import { jwtDecode } from "jwt-decode";
 import axios from "axios";
 import { useAuth } from "context/AuthContext";
 import { debugLog } from "layouts/stalls/utils/debug";
+import { getAccessToken, getRefreshToken, hasSession } from "utils/session";
 import {
   landingPathForRole,
   hasWebAccess,
@@ -36,7 +38,26 @@ function SignIn() {
   const [errorMessage, setErrorMessage] = useState("");
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
   const { setUserProfile } = useAuth();
+
+  // BUG-177: the page a guarded route sent us from (kept by ProtectedRoute); never an auth page.
+  const askedFor = location.state?.from;
+  const returnTo = askedFor && !askedFor.startsWith("/authentication/") ? askedFor : null;
+
+  // BUG-177: opening the sign-in page with a working session goes straight to the user's landing page
+  // (unless that role has no web access: then the page stays so the user can sign in as someone else).
+  useEffect(() => {
+    if (!hasSession()) return;
+    try {
+      const claims = jwtDecode(getAccessToken() || getRefreshToken());
+      if (hasWebAccess(claims.role, false))
+        navigate(returnTo || landingPathForRole(claims.role), { replace: true });
+    } catch (err) {
+      /* unreadable token: stay on the sign-in page */
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleChange = (e) => {
     setCredentials((prev) => ({
@@ -93,7 +114,7 @@ function SignIn() {
       }
 
       // Role-based landing page (UAT patch 2026-07-04)
-      navigate(landingPathForRole(userRole));
+      navigate(returnTo || landingPathForRole(userRole));
     } catch (err) {
       const detail = err.response?.data?.detail || "Login failed. Please try again.";
       debugLog("[SignIn] Login failed:", err);
@@ -193,14 +214,6 @@ function SignIn() {
                 disabled={loading}
               >
                 Forgot password?
-              </Button>
-              <Button
-                variant="text"
-                size="small"
-                onClick={() => navigate("/authentication/sign-up")}
-                disabled={loading}
-              >
-                Sign up
               </Button>
             </Box>
           </form>

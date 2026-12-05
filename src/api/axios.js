@@ -2,6 +2,7 @@
 import axios from "axios";
 import { jwtDecode } from "jwt-decode";
 import { TEMP_PASSWORD_PATH, TEMP_PASSWORD_MESSAGE } from "utils/landingPath";
+import { storeAccessToken } from "utils/session";
 
 // API base URL
 const API_URL =
@@ -33,11 +34,8 @@ const isTokenExpired = (token) => {
   }
 };
 
-// Store token utility
-const storeAccessToken = (token) => {
-  localStorage.setItem("access_token", token);
-  sessionStorage.setItem("access_token", token); // fallback
-};
+// Store token utility: BUG-177 — the refreshed token goes to the storage the session started in
+// (see utils/session.js), so a "Remember me: off" session doesn't leak into localStorage.
 
 // Log out utility
 const logout = () => {

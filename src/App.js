@@ -54,6 +54,7 @@ import brandWhite from "assets/images/logo-ct.png";
 import brandDark from "assets/images/logo-ct-dark.png";
 
 import { AuthProvider } from "context/AuthContext"; // Adjust path as needed
+import ProtectedRoute, { isPublicRoute } from "components/ProtectedRoute";
 
 export default function App() {
   const [controller, dispatch] = useMaterialUIController();
@@ -70,6 +71,8 @@ export default function App() {
   const [onMouseEnter, setOnMouseEnter] = useState(false);
   const [rtlCache, setRtlCache] = useState(null);
   const { pathname } = useLocation();
+  // BUG-177: the sign-in family of pages never shows the sidebar, even before its layout effect runs.
+  const onAuthPage = pathname.startsWith("/authentication/");
 
   // Cache for the rtl
   useMemo(() => {
@@ -118,7 +121,13 @@ export default function App() {
       }
 
       if (route.route) {
-        return <Route exact path={route.route} element={route.component} key={route.key} />;
+        // BUG-177: every route except the sign-in family and the tenant portal needs a session.
+        const element = isPublicRoute(route.route) ? (
+          route.component
+        ) : (
+          <ProtectedRoute>{route.component}</ProtectedRoute>
+        );
+        return <Route exact path={route.route} element={element} key={route.key} />;
       }
 
       return null;
@@ -153,7 +162,7 @@ export default function App() {
       <AuthProvider>
         <ThemeProvider theme={darkMode ? themeDarkRTL : themeRTL}>
           <CssBaseline />
-          {layout === "dashboard" && (
+          {layout === "dashboard" && !onAuthPage && (
             <>
               <Sidenav
                 color={sidenavColor}
@@ -179,7 +188,7 @@ export default function App() {
     <AuthProvider>
       <ThemeProvider theme={darkMode ? themeDark : theme}>
         <CssBaseline />
-        {layout === "dashboard" && (
+        {layout === "dashboard" && !onAuthPage && (
           <>
             <Sidenav
               color={sidenavColor}

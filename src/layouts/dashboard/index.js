@@ -36,6 +36,7 @@ import MDTypography from "components/MDTypography";
 import { getCashPosition } from "api/cashPosition";
 import { getMarket } from "api/markets";
 import useProfile from "layouts/profile/hooks/useProfile";
+import { authFetch, getAccessToken, getRefreshToken, hasSession } from "utils/session";
 import APPlaceholder from "./APPlaceholder";
 
 const API_URL =
@@ -177,7 +178,7 @@ CollectionsByCollectorCard.defaultProps = { rows: [] };
 
 // JWT helper for role
 function getRoleFromToken() {
-  const token = localStorage.getItem("access_token") || sessionStorage.getItem("access_token");
+  const token = getAccessToken() || getRefreshToken();
   if (!token) return "guest";
   try {
     const payload = JSON.parse(atob(token.split(".")[1]));
@@ -195,7 +196,8 @@ export default function Dashboard() {
   const [refresh, setRefresh] = useState(false);
 
   // 1. Auth check (do NOT early-return before hooks — that breaks the Rules of Hooks)
-  const token = localStorage.getItem("access_token") || sessionStorage.getItem("access_token");
+  // BUG-177: a refresh token alone is still a session (the access token is renewed on the first 401).
+  const token = hasSession();
   const rawRole = getRoleFromToken();
   // Market Administrator (and the admin_staff alias) are full market admins → admin dashboard.
   // Executive is NOT promoted to admin (doc 21 §6): they get an aggregates-only branch with
@@ -230,15 +232,12 @@ export default function Dashboard() {
     setLoading(true);
     setError(null);
 
-    fetch(`${API_URL}/dashboard/admin-market/`, {
-      headers: { Authorization: `Bearer ${token}` },
-    })
+    // BUG-177: authFetch refreshes on a 401 and signs out (both tokens, to the sign-in page) only if
+    // there is no refresh token or the refresh fails.
+    authFetch(`${API_URL}/dashboard/admin-market/`)
       .then((res) => {
         if (res.status === 401) {
-          localStorage.removeItem("access_token");
-          sessionStorage.removeItem("access_token");
-          window.location.reload();
-          return;
+          return; // authFetch has already signed the user out
         }
         if (res.status === 403) {
           // Authenticated but not authorized for admin-market view (e.g. collector role).
@@ -550,17 +549,9 @@ export default function Dashboard() {
                 percentage={{
                   color: "info",
                   amount: "",
-                  label: "Please sign up or log in to access your dashboard.",
+                  label: "Please log in to access your dashboard.",
                 }}
               />
-              <Button
-                variant="contained"
-                color="primary"
-                onClick={() => navigate("/authentication/sign-up")}
-                sx={{ mt: 2 }}
-              >
-                Register Now
-              </Button>
               <Button
                 variant="outlined"
                 color="primary"

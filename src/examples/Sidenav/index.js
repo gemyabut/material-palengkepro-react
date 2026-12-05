@@ -43,6 +43,7 @@ import {
 
 // Auth context for role-based filtering (Unit 26 / DEC-055)
 import { useAuth } from "context/AuthContext";
+import { signOut } from "utils/session";
 
 // Role constants
 import { ROLE, SIDENAV_SECTIONS, MOBILE_ONLY_ROLES, WEB_OPERATOR_ROLES } from "constants/roles";
@@ -289,11 +290,7 @@ function Sidenav({ color, brand, brandName, routes, ...rest }) {
           color="warning"
           fullWidth
           startIcon={<Icon>logout</Icon>}
-          onClick={() => {
-            localStorage.removeItem("access_token");
-            sessionStorage.removeItem("access_token");
-            window.location.href = "/authentication/sign-in";
-          }}
+          onClick={() => signOut()}
         >
           Logout
         </MDButton>

@@ -1,11 +1,20 @@
 import React from "react";
-import { Navigate } from "react-router-dom";
+import PropTypes from "prop-types";
+import { Navigate, useLocation } from "react-router-dom";
+import { hasSession, getAccessToken, getRefreshToken, SIGN_IN_PATH } from "utils/session";
 
-// Utility to get role from JWT token
+// BUG-177: routes that need no session. Everything else is guarded (see App.js).
+// Sign-in, forgot/reset password and change-temporary-password live under /authentication/;
+// the tenant portal has its own sign-in under /tenant/ (and the legacy /tenant-portal).
+export function isPublicRoute(path = "") {
+  return (
+    path.startsWith("/authentication/") || path === "/tenant-portal" || path.startsWith("/tenant/")
+  );
+}
+
+// Utility to get role from the JWT (the access token, or the refresh token when only that is left).
 function getRoleFromToken() {
-  const token =
-    localStorage.getItem("access_token") ||
-    sessionStorage.getItem("access_token");
+  const token = getAccessToken() || getRefreshToken();
   if (!token) return "guest";
   try {
     const payload = JSON.parse(atob(token.split(".")[1]));
@@ -20,27 +29,32 @@ function getRoleFromToken() {
  * <ProtectedRoute roles={["admin", "market_manager"]}>
  *   <Tenants />
  * </ProtectedRoute>
- * If roles is not provided, any authenticated user can access.
+ * Without a session (no access token and no refresh token) it redirects to the sign-in page and
+ * remembers the page asked for, so signing in returns there. If roles is not provided, any
+ * signed-in user can pass.
  */
 export default function ProtectedRoute({ children, roles }) {
-  const token =
-    localStorage.getItem("access_token") ||
-    sessionStorage.getItem("access_token");
-  const userRole = getRoleFromToken();
+  const location = useLocation();
 
-  if (!token) {
-    // Not logged in? Go to login.
-    return <Navigate to="/authentication/sign-in" replace />;
+  if (!hasSession()) {
+    return (
+      <Navigate
+        to={SIGN_IN_PATH}
+        replace
+        state={{ from: `${location.pathname}${location.search}` }}
+      />
+    );
   }
 
-  if (roles && !roles.includes(userRole)) {
+  if (roles && !roles.includes(getRoleFromToken())) {
     // Logged in, but wrong role
-    // Option 1: Redirect to dashboard
     return <Navigate to="/dashboard" replace />;
-    // Option 2: Show an error page or message (uncomment to use)
-    // return <div>You do not have permission to view this page.</div>;
   }
 
-  // Authenticated and authorized
   return children;
 }
+
+ProtectedRoute.propTypes = {
+  children: PropTypes.node,
+  roles: PropTypes.arrayOf(PropTypes.string),
+};
