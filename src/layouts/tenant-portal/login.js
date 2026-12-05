@@ -16,7 +16,12 @@ import LockIcon from "@mui/icons-material/Lock";
 
 import { useMaterialUIController, setLayout } from "context";
 import { tenantPortalApi } from "api/tenantPortal";
-import { setTenantSession, getTenantToken } from "utils/tenantPortalAuth";
+import {
+  setTenantSession,
+  getTenantToken,
+  peekLoginNotice,
+  clearLoginNotice,
+} from "utils/tenantPortalAuth";
 
 export default function TenantLogin() {
   const [, dispatch] = useMaterialUIController();
@@ -26,9 +31,12 @@ export default function TenantLogin() {
   const [password, setPassword]     = useState("");
   const [loading, setLoading]       = useState(false);
   const [error, setError]           = useState(null);
+  // BUG-185: why we were sent here (e.g. the session ended); shown once, then forgotten.
+  const [notice] = useState(() => peekLoginNotice());
 
   useEffect(() => {
     setLayout(dispatch, "page");
+    clearLoginNotice();
     // Already logged in → go straight to dashboard
     if (getTenantToken()) navigate("/tenant/dashboard", { replace: true });
   }, [dispatch, navigate]);
@@ -78,6 +86,12 @@ export default function TenantLogin() {
           {error && (
             <Alert severity="error" sx={{ mb: 3 }} onClose={() => setError(null)}>
               {error}
+            </Alert>
+          )}
+
+          {notice && !error && (
+            <Alert severity="info" sx={{ mb: 2.5 }}>
+              {notice}
             </Alert>
           )}
 

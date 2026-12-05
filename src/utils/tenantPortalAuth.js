@@ -37,6 +37,38 @@ export function setTenantSession({ access, refresh, must_change_password, tenant
   if (tenant_id_code)  localStorage.setItem(KEY_TENANT_ID,   tenant_id_code);
 }
 
+// BUG-185: renewing the session replaces only the access token; everything stays under tenant_* keys.
+export function setTenantAccessToken(access) {
+  localStorage.setItem(KEY_ACCESS, access);
+}
+
+// BUG-185: why the tenant was sent to the sign-in page (shown once there). sessionStorage, tenant namespace.
+const KEY_NOTICE = "tenant_login_notice";
+export const SESSION_ENDED_MESSAGE = "Your session has ended. Please sign in again.";
+export function setLoginNotice(message) {
+  sessionStorage.setItem(KEY_NOTICE, message);
+}
+export function peekLoginNotice() {
+  return sessionStorage.getItem(KEY_NOTICE);
+}
+export function clearLoginNotice() {
+  sessionStorage.removeItem(KEY_NOTICE);
+}
+
+// BUG-185: what a page does with an error from the tenant API client. Returns true when it navigated.
+// The client already cleared the tenant session when it ended (err.sessionEnded); pages never clear tokens.
+export function handleTenantSessionError(err, navigate) {
+  if (err?.sessionEnded) {
+    navigate("/tenant/login", { replace: true });
+    return true;
+  }
+  if (err?.status === 403 && err.mustChangePassword) {
+    navigate("/tenant/change-password", { replace: true });
+    return true;
+  }
+  return false;
+}
+
 export function clearTenantSession() {
   [KEY_ACCESS, KEY_REFRESH, KEY_MUST_CHANGE, KEY_TENANT_NAME, KEY_TENANT_ID].forEach((k) =>
     localStorage.removeItem(k)
