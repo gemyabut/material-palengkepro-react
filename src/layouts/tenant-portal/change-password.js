@@ -8,7 +8,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  Box, Card, CardContent, TextField, Button, Alert,
+  Box, Card, CardContent, Button, Alert,
   CircularProgress, Typography,
 } from "@mui/material";
 
@@ -16,6 +16,7 @@ import { useMaterialUIController, setLayout } from "context";
 import { tenantPortalApi } from "api/tenantPortal";
 import { getTenantToken, getTenantSession, setTenantSession, clearTenantSession } from "utils/tenantPortalAuth";
 import MarketAdminContactCard from "./components/MarketAdminContactCard";
+import PasswordField from "./components/PasswordField";
 
 export default function TenantChangePassword() {
   const [, dispatch] = useMaterialUIController();
@@ -103,9 +104,8 @@ export default function TenantChangePassword() {
           )}
 
           <Box component="form" onSubmit={handleSubmit}>
-            <TextField
+            <PasswordField
               fullWidth
-              type="password"
               label="Current (temporary) password"
               value={oldPwd}
               onChange={(e) => setOldPwd(e.target.value)}
@@ -113,18 +113,16 @@ export default function TenantChangePassword() {
               disabled={loading}
               sx={{ mb: 2.5 }}
             />
-            <TextField
+            <PasswordField
               fullWidth
-              type="password"
               label="New password (min 8 characters)"
               value={newPwd}
               onChange={(e) => setNewPwd(e.target.value)}
               disabled={loading}
               sx={{ mb: 2.5 }}
             />
-            <TextField
+            <PasswordField
               fullWidth
-              type="password"
               label="Confirm new password"
               value={confirmPwd}
               onChange={(e) => setConfirmPwd(e.target.value)}

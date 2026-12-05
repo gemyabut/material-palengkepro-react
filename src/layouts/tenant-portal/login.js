@@ -22,6 +22,7 @@ import {
   peekLoginNotice,
   clearLoginNotice,
 } from "utils/tenantPortalAuth";
+import PasswordField from "./components/PasswordField";
 
 export default function TenantLogin() {
   const [, dispatch] = useMaterialUIController();
@@ -115,9 +116,8 @@ export default function TenantLogin() {
               inputProps={{ style: { fontSize: "1.05rem" } }}
             />
 
-            <TextField
+            <PasswordField
               fullWidth
-              type="password"
               label="Password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
