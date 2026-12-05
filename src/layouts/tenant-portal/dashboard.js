@@ -19,7 +19,7 @@ import PhotoCameraIcon from "@mui/icons-material/PhotoCamera";
 
 import PortalLayout from "./PortalLayout";
 import { tenantPortalApi } from "api/tenantPortal";
-import { getTenantToken, clearTenantSession } from "utils/tenantPortalAuth";
+import { getTenantToken, handleTenantSessionError } from "utils/tenantPortalAuth";
 
 const peso = (v) => `₱${Number(v ?? 0).toLocaleString("en-PH", { minimumFractionDigits: 2 })}`;
 
@@ -37,10 +37,7 @@ export default function TenantDashboard() {
       const resp = await tenantPortalApi.dashboard();
       setData(resp);
     } catch (err) {
-      if (err.status === 401 || err.status === 403) {
-        clearTenantSession();
-        navigate("/tenant/login", { replace: true });
-      } else {
+      if (!handleTenantSessionError(err, navigate)) {
         setError(err.message || "Failed to load dashboard.");
       }
     } finally {

@@ -24,7 +24,7 @@ import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 
 import PortalLayout from "./PortalLayout";
 import { tenantPortalApi } from "api/tenantPortal";
-import { getTenantToken, clearTenantSession } from "utils/tenantPortalAuth";
+import { getTenantToken, handleTenantSessionError } from "utils/tenantPortalAuth";
 
 const AUTO_RETURN_MS = 4000;
 
@@ -170,8 +170,7 @@ function useUploadSection({ statusFetcher, uploadFn, urlKey, onSuccess, onAuthEr
       const resp = await statusFetcher();
       setCurrentUrl(resp[urlKey]);
     } catch (err) {
-      if (err.status === 401 || err.status === 403) onAuthError();
-      // else: silent — status display is a convenience, not critical path
+      onAuthError(err); // navigates only when the session ended; otherwise silent — status display is a convenience
     } finally {
       setStatusLoading(false);
     }
@@ -204,8 +203,7 @@ function useUploadSection({ statusFetcher, uploadFn, urlKey, onSuccess, onAuthEr
       setPreviewUrl(null);
       onSuccess();
     } catch (err) {
-      if (err.status === 401 || err.status === 403) onAuthError();
-      else onSuccess(err.message || "Upload failed. Please try again.");
+      if (!onAuthError(err)) onSuccess(err.message || "Upload failed. Please try again.");
     } finally {
       setSubmitting(false);
     }
@@ -223,10 +221,8 @@ export default function TenantDocumentUpload() {
     if (!getTenantToken()) navigate("/tenant/login", { replace: true });
   }, [navigate]);
 
-  const handleAuthError = useCallback(() => {
-    clearTenantSession();
-    navigate("/tenant/login", { replace: true });
-  }, [navigate]);
+  // BUG-185: the API client already cleared the tenant session when it ended; the page only navigates.
+  const handleAuthError = useCallback((err) => handleTenantSessionError(err, navigate), [navigate]);
 
   const handleUploadResult = (errMessage) => {
     if (errMessage) setError(errMessage);

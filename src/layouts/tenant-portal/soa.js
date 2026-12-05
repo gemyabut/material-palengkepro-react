@@ -31,7 +31,7 @@ import EmailIcon from "@mui/icons-material/Email";
 import PortalLayout from "./PortalLayout";
 import InvoiceDetailModal from "./components/InvoiceDetailModal";
 import { tenantPortalApi, downloadBlob } from "api/tenantPortal";
-import { getTenantToken, clearTenantSession } from "utils/tenantPortalAuth";
+import { getTenantToken, handleTenantSessionError } from "utils/tenantPortalAuth";
 import { toLocalDateString } from "utils/dates";
 
 const peso = (v) => `₱${Number(v ?? 0).toLocaleString("en-PH", { minimumFractionDigits: 2 })}`;
@@ -74,10 +74,8 @@ export default function TenantSOA() {
         const resp = await tenantPortalApi.soa(start, end);
         setData(resp);
       } catch (err) {
-        if (err.status === 401 || err.status === 403) {
-          clearTenantSession();
-          navigate("/tenant/login", { replace: true });
-        } else setError(err.message || "Failed to load statement.");
+        if (!handleTenantSessionError(err, navigate))
+          setError(err.message || "Failed to load statement.");
       } finally {
         setLoading(false);
       }
@@ -97,7 +95,8 @@ export default function TenantSOA() {
       const { blob } = await tenantPortalApi.soaPdf(periodStart, periodEnd);
       downloadBlob(blob, `tenant_soa_${periodEnd}.pdf`);
     } catch (err) {
-      setError("PDF download failed: " + (err.message || "unknown error"));
+      if (!handleTenantSessionError(err, navigate))
+        setError("PDF download failed: " + (err.message || "unknown error"));
     } finally {
       setPdfLoading(false);
     }
@@ -111,7 +110,8 @@ export default function TenantSOA() {
       const resp = await tenantPortalApi.emailSoaPdf(periodStart, periodEnd);
       setEmailSuccess(`Statement emailed to ${resp.sent_to}.`);
     } catch (err) {
-      setError("Email failed: " + (err.message || "unknown error"));
+      if (!handleTenantSessionError(err, navigate))
+        setError("Email failed: " + (err.message || "unknown error"));
     } finally {
       setEmailLoading(false);
     }
@@ -126,10 +126,7 @@ export default function TenantSOA() {
       const resp = await tenantPortalApi.invoiceDetail(invoiceId);
       setInvoiceDetail(resp);
     } catch (err) {
-      if (err.status === 401 || err.status === 403) {
-        clearTenantSession();
-        navigate("/tenant/login", { replace: true });
-      } else {
+      if (!handleTenantSessionError(err, navigate)) {
         setDetailError(err.message || "Failed to load invoice detail.");
       }
     } finally {

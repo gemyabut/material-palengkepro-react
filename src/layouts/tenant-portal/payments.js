@@ -17,7 +17,7 @@ import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 
 import PortalLayout from "./PortalLayout";
 import { tenantPortalApi, downloadBlob } from "api/tenantPortal";
-import { getTenantToken, clearTenantSession } from "utils/tenantPortalAuth";
+import { getTenantToken, handleTenantSessionError } from "utils/tenantPortalAuth";
 
 const peso = (v) => `₱${Number(v ?? 0).toLocaleString("en-PH", { minimumFractionDigits: 2 })}`;
 
@@ -40,10 +40,7 @@ export default function TenantPayments() {
       const resp = await tenantPortalApi.payments(p, 20);
       setData(resp);
     } catch (err) {
-      if (err.status === 401 || err.status === 403) {
-        clearTenantSession();
-        navigate("/tenant/login", { replace: true });
-      } else setError(err.message || "Failed to load payment history.");
+      if (!handleTenantSessionError(err, navigate)) setError(err.message || "Failed to load payment history.");
     } finally {
       setLoading(false);
     }
@@ -62,7 +59,7 @@ export default function TenantPayments() {
         : `payment_receipt_${paymentId}.pdf`;
       downloadBlob(blob, fname);
     } catch (err) {
-      setError("Receipt download failed: " + (err.message || "unknown error"));
+      if (!handleTenantSessionError(err, navigate)) setError("Receipt download failed: " + (err.message || "unknown error"));
     } finally {
       setDownloadingId(null);
     }

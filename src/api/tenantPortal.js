@@ -6,6 +6,14 @@
  *
  * All authenticated calls attach the tenant_access_token from localStorage.
  */
+import {
+  getTenantSession,
+  setTenantAccessToken,
+  clearTenantSession,
+  setLoginNotice,
+  SESSION_ENDED_MESSAGE,
+} from "utils/tenantPortalAuth";
+
 const BASE =
   process.env.REACT_APP_API_URL ||
   `${window.location.protocol}//${window.location.hostname}:8000/api`;
@@ -15,27 +23,94 @@ function authHeaders() {
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
-async function apiFetch(path, options = {}) {
-  const res = await fetch(`${BASE}/tenant${path}`, {
-    ...options,
-    headers: {
-      "Content-Type": "application/json",
-      ...authHeaders(),
-      ...(options.headers || {}),
-    },
+// BUG-185: renew the tenant session with the tenant refresh token, only for tenant keys. The same
+// POST /api/auth/refresh/ the operator client uses (it accepts tenant tokens and applies the
+// is_active / sign-in-lock rule). Concurrent 401s share one refresh call.
+let refreshInFlight = null;
+
+function refreshTenantToken() {
+  if (refreshInFlight) return refreshInFlight;
+  const { refresh } = getTenantSession();
+  if (!refresh) return Promise.resolve(null);
+  const attempt = (async () => {
+    try {
+      const res = await fetch(`${BASE}/auth/refresh/`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ refresh }),
+      });
+      if (!res.ok) return null;
+      const { access } = await res.json();
+      if (!access) return null;
+      setTenantAccessToken(access);
+      return access;
+    } catch (e) {
+      return null;
+    }
+  })();
+  refreshInFlight = attempt;
+  attempt.finally(() => {
+    refreshInFlight = null;
   });
-  if (!res.ok) {
-    const body = await res.json().catch(() => ({}));
-    const err = new Error(body.detail || body.error || `HTTP ${res.status}`);
-    err.status = res.status;
-    throw err;
+  return attempt;
+}
+
+// The session really ended: clear the tenant keys only, leave a message for the sign-in page.
+function sessionEnded() {
+  clearTenantSession();
+  setLoginNotice(SESSION_ENDED_MESSAGE);
+  const err = new Error(SESSION_ENDED_MESSAGE);
+  err.status = 401;
+  err.sessionEnded = true;
+  return err;
+}
+
+// Send a request; on a 401 renew once and retry once; end the session only if the renewal fails.
+// `renewable` is false for the sign-in call itself (a 401 there is a wrong password).
+async function send(makeRequest, { renewable = true } = {}) {
+  let res = await makeRequest(authHeaders());
+  if (res.status !== 401 || !renewable) return res;
+  const fresh = await refreshTenantToken();
+  if (!fresh) throw sessionEnded();
+  res = await makeRequest({ Authorization: `Bearer ${fresh}` });
+  if (res.status === 401) throw sessionEnded();
+  return res;
+}
+
+// Every IsTenantPortal refusal carries the text "You must change your password before continuing." (also for a
+// wrong role or no tenant profile), so a 403 is told apart by the saved must-change-password flag, not by text.
+async function failure(res) {
+  let body = {};
+  try {
+    body = await res.json();
+  } catch (e) {
+    body = {};
   }
+  const err = new Error(body.detail || body.error || `HTTP ${res.status}`);
+  err.status = res.status;
+  if (res.status === 403) {
+    err.mustChangePassword = getTenantSession().mustChangePassword;
+    if (!err.mustChangePassword) err.message = "You don't have access to this page.";
+  }
+  return err;
+}
+
+async function apiFetch(path, options = {}) {
+  const res = await send(
+    (auth) =>
+      fetch(`${BASE}/tenant${path}`, {
+        ...options,
+        headers: { "Content-Type": "application/json", ...auth, ...(options.headers || {}) },
+      }),
+    { renewable: !path.startsWith("/auth/login/") }
+  );
+  if (!res.ok) throw await failure(res);
   return res.json();
 }
 
 async function apiFetchBlob(path) {
-  const res = await fetch(`${BASE}/tenant${path}`, { headers: authHeaders() });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const res = await send((auth) => fetch(`${BASE}/tenant${path}`, { headers: auth }));
+  if (!res.ok) throw await failure(res);
   return { blob: await res.blob(), headers: res.headers };
 }
 
@@ -43,13 +118,8 @@ async function apiFetchBlob(path) {
 // correct boundary itself when body is a FormData instance. apiFetch's
 // hardcoded "application/json" header would corrupt a multipart request.
 async function apiFetchMultipart(path, { method = "POST", body } = {}) {
-  const res = await fetch(`${BASE}/tenant${path}`, { method, body, headers: authHeaders() });
-  if (!res.ok) {
-    const respBody = await res.json().catch(() => ({}));
-    const err = new Error(respBody.detail || respBody.error || `HTTP ${res.status}`);
-    err.status = res.status;
-    throw err;
-  }
+  const res = await send((auth) => fetch(`${BASE}/tenant${path}`, { method, body, headers: auth }));
+  if (!res.ok) throw await failure(res);
   return res.json();
 }
 
