@@ -131,11 +131,30 @@ describe.each([
 
   it("any other 403 does not log out: the page shows a message and the session stays", async () => {
     route({
+      [api]: [() => res(403, { detail: "This page is for tenants only." })],
+    });
+    const host = await open(page);
+    expect(here(host)).toBe(page);
+    expect(host.textContent).toContain("This page is for tenants only.");
+    expect(localStorage.getItem("tenant_access_token")).toBe("OLD-ACCESS");
+    expect(localStorage.getItem("tenant_refresh_token")).toBe("TENANT-REFRESH");
+  });
+
+  it('a 403 with no detail text shows "You don\'t have access to this page."', async () => {
+    route({ [api]: [() => res(403, {})] });
+    const host = await open(page);
+    expect(here(host)).toBe(page);
+    expect(host.textContent).toContain("You don't have access to this page.");
+    expect(localStorage.getItem("tenant_access_token")).toBe("OLD-ACCESS");
+  });
+
+  it("saved flag false and the server says the password must change (reset while signed in): the page shows that text, stays, keeps the session", async () => {
+    route({
       [api]: [() => res(403, { detail: "You must change your password before continuing." })],
     });
     const host = await open(page);
     expect(here(host)).toBe(page);
-    expect(host.textContent).toContain("You don't have access to this page.");
+    expect(host.textContent).toContain("You must change your password before continuing.");
     expect(localStorage.getItem("tenant_access_token")).toBe("OLD-ACCESS");
     expect(localStorage.getItem("tenant_refresh_token")).toBe("TENANT-REFRESH");
   });

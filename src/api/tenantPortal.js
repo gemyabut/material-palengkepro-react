@@ -77,8 +77,10 @@ async function send(makeRequest, { renewable = true } = {}) {
   return res;
 }
 
-// Every IsTenantPortal refusal carries the text "You must change your password before continuing." (also for a
-// wrong role or no tenant profile), so a 403 is told apart by the saved must-change-password flag, not by text.
+// BUG-191: the server now sends one message per reason for an IsTenantPortal refusal ("This page is for tenants
+// only.", "Your account is not ready. Please visit the market office.", "You must change your password before
+// continuing."). A 403 while the saved must-change-password flag is true still means "go change it" (unchanged); any
+// other 403 shows the server's own text as it is, or a plain fallback when there is none. Display only.
 async function failure(res) {
   let body = {};
   try {
@@ -90,7 +92,12 @@ async function failure(res) {
   err.status = res.status;
   if (res.status === 403) {
     err.mustChangePassword = getTenantSession().mustChangePassword;
-    if (!err.mustChangePassword) err.message = "You don't have access to this page.";
+    if (!err.mustChangePassword) {
+      err.message =
+        typeof body.detail === "string" && body.detail
+          ? body.detail
+          : "You don't have access to this page.";
+    }
   }
   return err;
 }
