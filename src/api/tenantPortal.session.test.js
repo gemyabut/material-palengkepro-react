@@ -180,7 +180,31 @@ describe("a 403", () => {
     expect(count("/auth/refresh/")).toBe(0);
   });
 
-  it("otherwise it does not log out, and says so without the misleading server text", async () => {
+  it("otherwise it does not log out, and shows the server's own text", async () => {
+    route({
+      "/tenant/soa/": [
+        () => res(403, { detail: "Your account is not ready. Please visit the market office." }),
+      ],
+    });
+    const err = await tenantPortalApi.soa().catch((e) => e);
+    expect(err.status).toBe(403);
+    expect(err.mustChangePassword).toBe(false);
+    expect(err.sessionEnded).toBeUndefined();
+    expect(err.message).toBe("Your account is not ready. Please visit the market office.");
+    expect(getTenantSession().access).toBe("OLD-ACCESS");
+    expect(getTenantSession().refresh).toBe("TENANT-REFRESH");
+  });
+
+  it('with no detail text it says "You don\'t have access to this page."', async () => {
+    route({ "/tenant/soa/": [() => res(403, {})] });
+    const err = await tenantPortalApi.soa().catch((e) => e);
+    expect(err.status).toBe(403);
+    expect(err.mustChangePassword).toBe(false);
+    expect(err.message).toBe("You don't have access to this page.");
+    expect(getTenantSession().access).toBe("OLD-ACCESS");
+  });
+
+  it("saved flag false but the server says the password must change (reset while signed in): its text is shown, session kept", async () => {
     route({
       "/tenant/soa/": [
         () => res(403, { detail: "You must change your password before continuing." }),
@@ -190,9 +214,10 @@ describe("a 403", () => {
     expect(err.status).toBe(403);
     expect(err.mustChangePassword).toBe(false);
     expect(err.sessionEnded).toBeUndefined();
-    expect(err.message).toBe("You don't have access to this page.");
+    expect(err.message).toBe("You must change your password before continuing.");
     expect(getTenantSession().access).toBe("OLD-ACCESS");
     expect(getTenantSession().refresh).toBe("TENANT-REFRESH");
+    expect(count("/auth/refresh/")).toBe(0);
   });
 });
 
