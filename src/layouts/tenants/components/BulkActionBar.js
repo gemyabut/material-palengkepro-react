@@ -10,7 +10,6 @@ export default function BulkActionBar({
   selectedIds = [],
   user,
   onBulkDeactivate,
-  onOpenComm,
   loading = false,
 }) {
   const allowed = canBulk(user);
@@ -23,9 +22,6 @@ export default function BulkActionBar({
       <Button color="error" onClick={onBulkDeactivate} disabled={loading}>
         Bulk Deactivate
       </Button>
-      <Button color="info" onClick={onOpenComm} disabled={loading}>
-        Communicate (SMS/Email)
-      </Button>
     </Toolbar>
   );
 }
@@ -35,7 +31,7 @@ BulkActionBar.propTypes = {
     .isRequired,
   user: PropTypes.object,
   onBulkDeactivate: PropTypes.func.isRequired,
-  onOpenComm: PropTypes.func.isRequired,
+  onOpenComm: PropTypes.func, // BUG-118: unused, the pages still pass it, kept for Tier 2 messaging
   loading: PropTypes.bool,
 };
 
