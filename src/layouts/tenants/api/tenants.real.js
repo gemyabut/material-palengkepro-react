@@ -47,7 +47,7 @@ export async function reactivateTenant(id) {
 
 // Bulk
 export async function bulkDeactivateTenants(ids = []) {
-  const { data } = await apiClient.post("/tenants/bulk-deactivate/", { ids });
+  const { data } = await apiClient.post("/tenants/bulk_deactivate/", { ids });
   return data;
 }
 

@@ -580,6 +580,7 @@ export default function MarketUsersPage() {
   const [notice, setNotice] = useState(null);
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState("");
+  const [marketFilter, setMarketFilter] = useState("");
   const [exporting, setExporting] = useState(false);
   const [dialog, setDialog] = useState(null); // { what, user }
 
@@ -605,11 +606,31 @@ export default function MarketUsersPage() {
     [rows]
   );
 
+  // BUG-132 / D132: a Market filter, shown only when the loaded rows hold more than one market.
+  const marketOptions = useMemo(() => {
+    const seen = new Map();
+    rows.forEach((u) => {
+      if (
+        u.primary_market != null &&
+        u.primary_market !== "" &&
+        !seen.has(String(u.primary_market))
+      ) {
+        seen.set(String(u.primary_market), u.market_display || String(u.primary_market));
+      }
+    });
+    return Array.from(seen, ([id, label]) => ({ id, label })).sort((a, b) =>
+      a.label.localeCompare(b.label)
+    );
+  }, [rows]);
+  const showMarketFilter = marketOptions.length > 1;
+  const marketChosen = showMarketFilter ? marketFilter : "";
+
   const canManage = canManageMarketUsers(role);
 
-  // Rows the screen is showing (Role filter + search); Export Roster sends these ids.
+  // Rows the screen is showing (Market + Role filter + search); Export Roster sends these ids.
   const q = search.trim().toLowerCase();
   const visible = rows.filter((u) => {
+    if (marketChosen && String(u.primary_market) !== marketChosen) return false;
     if (roleFilter && u.role !== roleFilter) return false;
     if (!q) return true;
     return (
@@ -624,8 +645,10 @@ export default function MarketUsersPage() {
 
   const handleExportRoster = async () => {
     // Own market for Owner / Market Administrator; a platform admin has none, so use the list's market.
+    // With the Market filter shown, the chosen market is the one exported.
     const marketId =
-      userProfile?.primary_market ?? userProfile?.primary_market_id ?? rows[0]?.primary_market;
+      marketChosen ||
+      (userProfile?.primary_market ?? userProfile?.primary_market_id ?? rows[0]?.primary_market);
     if (!marketId) {
       setError("Can't export roster: no market found for your account.");
       return;
@@ -676,6 +699,23 @@ export default function MarketUsersPage() {
             Market Users
           </MDTypography>
           <MDBox display="flex" alignItems="center" gap={1} flexWrap="wrap">
+            {showMarketFilter && (
+              <TextField
+                select
+                size="small"
+                label="Market"
+                value={marketFilter}
+                onChange={(e) => setMarketFilter(e.target.value)}
+                sx={{ width: 180 }}
+              >
+                <MenuItem value="">All markets</MenuItem>
+                {marketOptions.map((m) => (
+                  <MenuItem key={m.id} value={m.id}>
+                    {m.label}
+                  </MenuItem>
+                ))}
+              </TextField>
+            )}
             <TextField
               select
               size="small"
@@ -705,10 +745,15 @@ export default function MarketUsersPage() {
                   variant="outlined"
                   startIcon={<DownloadIcon />}
                   onClick={handleExportRoster}
-                  disabled={exporting}
+                  disabled={exporting || (showMarketFilter && !marketFilter)}
                 >
                   {exporting ? "Exporting…" : "Export Roster"}
                 </Button>
+                {showMarketFilter && !marketFilter && (
+                  <MDTypography variant="caption" color="text">
+                    Choose a market to export its roster.
+                  </MDTypography>
+                )}
               </>
             )}
           </MDBox>
