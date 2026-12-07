@@ -25,7 +25,7 @@ import {
 import SearchIcon from "@mui/icons-material/Search";
 import PropTypes from "prop-types";
 import { canEdit, canBulk } from "../../leases/utils/roleUtils";
-import { isInactiveStatus } from "../utils/tenantStatus";
+import { isInactiveStatus, canonicalTenantStatus } from "../utils/tenantStatus";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -166,7 +166,7 @@ export default function TenantTable({
 
           <TableBody>
             {tenants.map((t) => {
-              const statusMeta = STATUS_CHIP[t.status] || { label: t.status, color: 'default' };
+              const statusMeta = STATUS_CHIP[canonicalTenantStatus(t.status)] || { label: t.status, color: 'default' };
               const kycMeta    = VERIFICATION_CHIP[t.verification_status] || { label: t.verification_status, color: 'default' };
               const balance    = parseFloat(t.outstanding_balance) || 0;
 

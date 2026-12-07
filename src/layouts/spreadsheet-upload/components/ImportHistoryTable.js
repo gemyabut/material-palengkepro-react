@@ -59,7 +59,7 @@ function ImportHistoryTable({ canSeeAll, refreshKey }) {
     <Card>
       <CardContent>
         <MDTypography variant="h6" gutterBottom>
-          {canSeeAll ? "All Import History" : "Your Import History"}
+          {canSeeAll ? "All Import History" : "Import History"}
         </MDTypography>
         {loading ? (
           <MDTypography variant="caption" color="text">Loading...</MDTypography>

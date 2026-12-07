@@ -38,6 +38,7 @@ import SaveIcon from "@mui/icons-material/Save";
 import MDButton from "components/MDButton";
 
 import { canEdit } from "../../leases/utils/roleUtils";
+import { canonicalTenantStatus } from "../utils/tenantStatus";
 import {
   getTenantLeases,
   getTenantLeaseholderRights,
@@ -333,7 +334,10 @@ export default function TenantDetail({ tenant, user, onEdit, onRequestUpdate, sh
   }
 
   const editable = canEdit(user);
-  const statusMeta = STATUS_CHIP[tenant.status] || { label: tenant.status, color: "default" };
+  const statusMeta = STATUS_CHIP[canonicalTenantStatus(tenant.status)] || {
+    label: tenant.status,
+    color: "default",
+  };
   const verMeta = VERIFICATION_CHIP[effectiveTenant.verification_status] || {
     label: effectiveTenant.verification_status,
     color: "default",
