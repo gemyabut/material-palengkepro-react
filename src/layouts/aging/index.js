@@ -39,11 +39,11 @@ export default function AgingDashboard() {
   const [error, setError]         = useState(null);
   const [pastDueOnly, setPastDueOnly] = useState(false);
 
-  const fetchReport = useCallback(async (date) => {
+  const fetchReport = useCallback(async (date, onlyPastDue) => {
     setLoading(true);
     setError(null);
     try {
-      const result = await getAgingReport(date);
+      const result = await getAgingReport(date, onlyPastDue);
       setData(result);
     } catch (e) {
       setError(e?.response?.data?.detail || e.message || "Failed to load aging report.");
@@ -53,8 +53,8 @@ export default function AgingDashboard() {
   }, []);
 
   useEffect(() => {
-    if (allowed) fetchReport(asOf);
-  }, [asOf, fetchReport, allowed]);
+    if (allowed) fetchReport(asOf, pastDueOnly);
+  }, [asOf, pastDueOnly, fetchReport, allowed]);
 
   if (!allowed) return <Navigate to="/dashboard" replace />;
 
@@ -104,7 +104,11 @@ export default function AgingDashboard() {
         {!loading && data && (
           <>
             {/* KPI cards */}
-            <AgingKPICards byBucket={data.by_bucket} byTenant={data.by_tenant} />
+            <AgingKPICards
+              byBucket={data.by_bucket}
+              byTenant={data.by_tenant}
+              pastDueOnly={pastDueOnly}
+            />
 
             {/* Bar chart + summary stats */}
             <Grid container spacing={3} mb={3}>
