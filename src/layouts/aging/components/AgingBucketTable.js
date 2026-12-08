@@ -36,9 +36,8 @@ export default function AgingBucketTable({ rows, pastDueOnly }) {
   const navigate = useNavigate();
   const [page, setPage] = useState(1);
 
-  const displayRows = pastDueOnly
-    ? rows.filter((r) => Number(r.past_due_over_30 ?? 0) > 0)
-    : rows;
+  // BUG-168 (D168-3): with "Past due only" on, the server already returns only tenants with something past due.
+  const displayRows = rows;
 
   useEffect(() => { setPage(1); }, [pastDueOnly]);
 
@@ -49,7 +48,7 @@ export default function AgingBucketTable({ rows, pastDueOnly }) {
     return (
       <MDBox p={2}>
         <MDTypography variant="body2" color="secondary">
-          No outstanding balances{pastDueOnly ? " past 30 days" : ""}.
+          {pastDueOnly ? "No past-due balances." : "No outstanding balances."}
         </MDTypography>
       </MDBox>
     );

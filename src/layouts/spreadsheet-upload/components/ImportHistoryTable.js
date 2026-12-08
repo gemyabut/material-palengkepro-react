@@ -5,6 +5,7 @@ import Pagination from "@mui/material/Pagination";
 import MDBox from "components/MDBox";
 import MDTypography from "components/MDTypography";
 import { getImportJobs } from "api/csvImport";
+import ImportJobDetails from "./ImportJobDetails";
 
 const DEFAULT_LIMIT = 20;
 
@@ -32,6 +33,7 @@ function ImportHistoryTable({ canSeeAll, refreshKey }) {
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
+  const [openJobId, setOpenJobId] = useState(null); // BUG-171: the job whose details are open
 
   // A fresh import should surface on page 1, not wherever the user had paged to.
   useEffect(() => { setPage(1); }, [refreshKey]);
@@ -84,7 +86,18 @@ function ImportHistoryTable({ canSeeAll, refreshKey }) {
               </TableHead>
               <TableBody>
                 {jobs.map((job) => (
-                  <TableRow key={job.job_id ?? job.id}>
+                  <TableRow
+                    key={job.job_id ?? job.id}
+                    hover
+                    tabIndex={0}
+                    role="button"
+                    aria-label={`Open details of import job ${job.job_id ?? job.id}`}
+                    sx={{ cursor: "pointer" }}
+                    onClick={() => setOpenJobId(job.job_id ?? job.id)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") setOpenJobId(job.job_id ?? job.id);
+                    }}
+                  >
                     <TableCell>
                       {job.started_at ? new Date(job.started_at).toLocaleString() : "—"}
                     </TableCell>
@@ -110,6 +123,10 @@ function ImportHistoryTable({ canSeeAll, refreshKey }) {
               </TableBody>
             </Table>
           </MDBox>
+        )}
+
+        {openJobId !== null && (
+          <ImportJobDetails jobId={openJobId} onClose={() => setOpenJobId(null)} />
         )}
 
         {!loading && jobs.length > 0 && (

@@ -52,6 +52,15 @@ function formatPeriod(periodStart) {
   return d.toLocaleDateString("en-US", { month: "short", year: "numeric" });
 }
 
+// BUG-159 (D159-4): "A-101 (LSE-0001), A-102 (LSE-0002), A-103 (LSE-0003) + 2 more": up to 3 active leases, then the rest.
+function leasesText(r) {
+  const parts = (r.leases || []).map((l) =>
+    l.lease_code ? `${l.stall} (${l.lease_code})` : `${l.stall}`
+  );
+  if (r.more_leases > 0) parts.push(`+ ${r.more_leases} more`);
+  return parts.join(", ").replace(", + ", " + ");
+}
+
 export default function TenantInquiry() {
   const role = getRole();
   const allowed = canUseInquiry(role);
@@ -118,7 +127,7 @@ export default function TenantInquiry() {
                     <TextField
                       size="small"
                       fullWidth
-                      label="Name / stall / receipt #"
+                      label="Name, Tenant ID, Lease ID, stall or receipt #"
                       value={q}
                       onChange={(e) => setQ(e.target.value)}
                       onKeyDown={(e) => e.key === "Enter" && doSearch()}
@@ -132,8 +141,20 @@ export default function TenantInquiry() {
                     {results.map((r) => (
                       <ListItemButton key={r.tenant_id} onClick={() => openTenant(r.tenant_id)}>
                         <ListItemText
-                          primary={r.full_name}
-                          secondary={[r.business_name, r.mobile_phone].filter(Boolean).join(" · ")}
+                          primary={[r.tenant_code, r.full_name].filter(Boolean).join(" · ")}
+                          secondary={
+                            <>
+                              <span>
+                                {[r.business_name, r.mobile_phone].filter(Boolean).join(" · ")}
+                              </span>
+                              {leasesText(r) && (
+                                <span style={{ display: "block" }}>{leasesText(r)}</span>
+                              )}
+                              {r.balance !== undefined && (
+                                <span style={{ display: "block" }}>Balance {peso(r.balance)}</span>
+                              )}
+                            </>
+                          }
                         />
                       </ListItemButton>
                     ))}
@@ -156,7 +177,11 @@ export default function TenantInquiry() {
               {detail && (
                 <Card>
                   <CardContent>
-                    <MDTypography variant="h5">{detail.tenant.full_name}</MDTypography>
+                    <MDTypography variant="h5">
+                      {[detail.tenant.tenant_code, detail.tenant.full_name]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </MDTypography>
                     <MDTypography variant="button" color="text" display="block" mb={1}>
                       {[
                         detail.tenant.business_name,
@@ -217,6 +242,7 @@ export default function TenantInquiry() {
                     <Table size="small">
                       <TableHead>
                         <TableRow>
+                          <TableCell>Lease ID</TableCell>
                           <TableCell>Stall</TableCell>
                           <TableCell>Market</TableCell>
                           <TableCell>Start</TableCell>
@@ -229,6 +255,7 @@ export default function TenantInquiry() {
                       <TableBody>
                         {(detail.leases || []).map((l) => (
                           <TableRow key={l.lease_id}>
+                            <TableCell>{l.lease_code || "—"}</TableCell>
                             <TableCell>{l.stall}</TableCell>
                             <TableCell>{l.market}</TableCell>
                             <TableCell>{l.start_date}</TableCell>

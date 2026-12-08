@@ -14,7 +14,10 @@ const BUCKET_CONFIG = [
   { key: "d90_plus", label: "90+ Days",    icon: "error",        color: "error"   },
 ];
 
-export default function AgingKPICards({ byBucket, byTenant }) {
+// BUG-168 (D168-4): with "Past due only" on, the first bucket holds only invoices already past due (1–30 days).
+const PAST_DUE_CURRENT_LABEL = "1–30 Days Past Due";
+
+export default function AgingKPICards({ byBucket, byTenant, pastDueOnly }) {
   if (!byBucket) return null;
 
   const pastDueShareText = pastDueShare(byBucket.past_due_over_30, byBucket.total);
@@ -26,7 +29,7 @@ export default function AgingKPICards({ byBucket, byTenant }) {
           <ComplexStatisticsCard
             color={color}
             icon={icon}
-            title={label}
+            title={pastDueOnly && key === "current" ? PAST_DUE_CURRENT_LABEL : label}
             count={peso(byBucket[key])}
             percentage={{
               color: "text",
@@ -57,4 +60,5 @@ export default function AgingKPICards({ byBucket, byTenant }) {
 AgingKPICards.propTypes = {
   byBucket: PropTypes.object,
   byTenant: PropTypes.array,
+  pastDueOnly: PropTypes.bool,
 };

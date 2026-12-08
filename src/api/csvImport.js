@@ -138,6 +138,12 @@ export async function downloadStaffRosterExport(
   window.URL.revokeObjectURL(url);
 }
 
+// BUG-171: one job with everything the Import History details show.
+export async function getImportJob(jobId) {
+  const { data } = await apiClient.get(`/csv-import/jobs/${jobId}/`);
+  return data;
+}
+
 export async function getImportJobs({ page = 1, page_size = 50 } = {}) {
   const { data } = await apiClient.get("/csv-import/jobs/", { params: { page, page_size } });
   return data;
