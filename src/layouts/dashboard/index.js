@@ -38,6 +38,7 @@ import { getMarket } from "api/markets";
 import useProfile from "layouts/profile/hooks/useProfile";
 import { authFetch, getAccessToken, getRefreshToken, hasSession } from "utils/session";
 import APPlaceholder from "./APPlaceholder";
+import RoleWelcome, { ROLES_WITH_OWN_DASHBOARD, sidebarLinksForRole } from "./RoleWelcome";
 
 const API_URL =
   process.env.REACT_APP_API_URL ||
@@ -268,6 +269,24 @@ export default function Dashboard() {
   // A/P placeholder — backend signals Tier 2 upsell (D16 / BUG #20)
   if (!loading && !error && stats.placeholder === true) {
     return <APPlaceholder data={stats} />;
+  }
+
+  // BUG-181 (D181-1): a role with no Dashboard branch of its own gets a welcome card with links to its sidebar screens.
+  if (role && !ROLES_WITH_OWN_DASHBOARD.includes(role)) {
+    // Loaded here, not at the top: routes.js imports this screen (a cycle), and only this branch needs the list.
+    // eslint-disable-next-line global-require
+    const { default: routes } = require("routes");
+    const fullName = [userProfile?.first_name, userProfile?.last_name].filter(Boolean).join(" ");
+    return (
+      <DashboardLayout>
+        <DashboardNavbar />
+        <RoleWelcome
+          name={fullName || userProfile?.full_name || userProfile?.username || ""}
+          links={sidebarLinksForRole(routes, rawRole)}
+          onOpen={navigate}
+        />
+      </DashboardLayout>
+    );
   }
 
   // Derived cash-position bucket totals (Task #106) — computed once here so
@@ -563,25 +582,6 @@ export default function Dashboard() {
             </Grid>
           )}
 
-          {/* Default for unknown roles */}
-          {!role ||
-            (!["admin", "executive", "market_manager", "finance_head", "collector", "cashier", "tenant", "guest"].includes(
-              role
-            ) && (
-              <Grid item xs={12}>
-                <ComplexStatisticsCard
-                  color="warning"
-                  icon={<Icon fontSize="large">error</Icon>}
-                  title="Unknown Role"
-                  count=""
-                  percentage={{
-                    color: "warning",
-                    amount: "",
-                    label: "Please contact admin for access.",
-                  }}
-                />
-              </Grid>
-            ))}
         </Grid>
       )}
     </DashboardLayout>

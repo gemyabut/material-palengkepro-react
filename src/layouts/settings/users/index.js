@@ -695,9 +695,14 @@ export default function MarketUsersPage() {
           flexWrap="wrap"
           gap={1}
         >
-          <MDTypography variant="h5" fontWeight="medium">
-            Market Users
-          </MDTypography>
+          <MDBox>
+            <MDTypography variant="h5" fontWeight="medium">
+              Market Users
+            </MDTypography>
+            <MDTypography variant="caption" color="secondary" display="block">
+              After a role change, the person signs in again to see it.
+            </MDTypography>
+          </MDBox>
           <MDBox display="flex" alignItems="center" gap={1} flexWrap="wrap">
             {showMarketFilter && (
               <TextField

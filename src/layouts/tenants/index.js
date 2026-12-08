@@ -47,7 +47,7 @@ export default function Tenants() {
       case "tenant":
         return <TenantSelfPortal showSnackbar={showSnackbar} />;
       default:
-        return <MDBox>No access to tenant module</MDBox>;
+        return <MDBox>Your role doesn&apos;t include Tenants.</MDBox>;
     }
   };
 
