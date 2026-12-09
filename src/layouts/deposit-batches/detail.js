@@ -26,6 +26,7 @@ import MarkDepositedModal from "./components/MarkDepositedModal";
 import ConfirmDepositModal from "./components/ConfirmDepositModal";
 import DeductionList from "./components/DeductionList";
 import DeductionCreateModal from "./components/DeductionCreateModal";
+import BankDepositDetails from "./components/BankDepositDetails";
 
 function getRole() {
   const t = localStorage.getItem("access_token") || sessionStorage.getItem("access_token");
@@ -441,6 +442,7 @@ export default function DepositBatchDetailPage() {
                     </Button>
                   )}
                 </MDBox>
+                <BankDepositDetails doc={d} />
               </Paper>
             ))}
             <Divider sx={{ my: 2 }} />
