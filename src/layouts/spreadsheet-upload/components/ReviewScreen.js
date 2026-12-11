@@ -88,6 +88,49 @@ FileDetails.propTypes = {
 };
 FileDetails.defaultProps = { fileName: "", market: null, uploader: "", checkedAt: null };
 
+// BUG-162 part C (D12): what an update row would change in an existing tenant, old → new. Nothing is saved yet.
+export function TenantChanges({ sheet }) {
+  const lines = [];
+  sheet.changes.forEach((item) => {
+    item.changes.forEach((c) => {
+      lines.push({ key: `${item.row}-${c.field}`, row: item.row, tenant: item.tenant, ...c });
+    });
+  });
+  return (
+    <MDBox mt={1.5} data-testid="tenant-changes">
+      <MDTypography variant="caption" fontWeight="bold">
+        Changes to existing tenants (old → new){sheet.changes_cut ? " — the first ones only" : ""}
+      </MDTypography>
+      <Table size="small">
+        <TableHead>
+          <TableRow>
+            <TableCell>Row</TableCell>
+            <TableCell>Tenant</TableCell>
+            <TableCell>Field</TableCell>
+            <TableCell>Old → New</TableCell>
+          </TableRow>
+        </TableHead>
+        <TableBody>
+          {lines.map((l) => (
+            <TableRow key={l.key}>
+              <TableCell>{l.row}</TableCell>
+              <TableCell>{l.tenant}</TableCell>
+              <TableCell>{l.field}</TableCell>
+              <TableCell>
+                {l.old || "(blank)"} → {l.new}
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </MDBox>
+  );
+}
+
+TenantChanges.propTypes = {
+  sheet: PropTypes.object.isRequired, // eslint-disable-line react/forbid-prop-types
+};
+
 function SheetCard({ sheet, action, onActionChange, attachment, onAttachmentChange }) {
   const total = sheet.total || 0;
   const valid = sheet.valid || 0;
@@ -116,6 +159,15 @@ function SheetCard({ sheet, action, onActionChange, attachment, onAttachmentChan
             Total amount: <strong>{pesoText(sheet.total_amount)}</strong>
           </MDTypography>
         )}
+
+        {sheet.new_rows !== undefined && (
+          <MDTypography variant="button" color="text" display="block" data-testid="tenant-counts">
+            New tenants: <strong>{sheet.new_rows}</strong> &middot; Updates to existing tenants:{" "}
+            <strong>{sheet.update_rows}</strong>
+          </MDTypography>
+        )}
+
+        {sheet.changes?.length > 0 && !isSkipped && <TenantChanges sheet={sheet} />}
 
         {sheet.method_breakdown && (
           <MDBox mt={1}>
