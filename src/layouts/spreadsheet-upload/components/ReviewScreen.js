@@ -46,6 +46,48 @@ const ACTION_OPTIONS = [
   { value: "skip", label: "Skip this sheet entirely" },
 ];
 
+// BUG-162 (D162-2, D9): the money of a sheet, as the server totals it (only the money uploads have one).
+export function pesoText(value) {
+  const n = Number(value);
+  if (value === null || value === undefined || value === "" || Number.isNaN(n)) return "";
+  return `₱${n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+function FileDetails({ fileName, sheets, market, uploader, checkedAt }) {
+  const types = sheets.map((s) => SHEET_DOMAIN_LABELS[s.domain] || s.domain).join(", ");
+  const rows = [
+    ["File", fileName],
+    ["Upload type", types],
+    ["Market", market ? `${market.name} (${market.code})` : ""],
+    ["Uploaded by", uploader],
+    ["Checked on", checkedAt ? checkedAt.toLocaleString() : ""],
+  ].filter(([, value]) => value);
+  if (!rows.length) return null;
+  return (
+    <MDBox mb={2} data-testid="file-details">
+      {rows.map(([label, value]) => (
+        <MDBox key={label} display="flex" gap={1}>
+          <MDTypography variant="caption" color="secondary" sx={{ minWidth: 110 }}>
+            {label}
+          </MDTypography>
+          <MDTypography variant="caption" fontWeight="medium">
+            {value}
+          </MDTypography>
+        </MDBox>
+      ))}
+    </MDBox>
+  );
+}
+
+FileDetails.propTypes = {
+  fileName: PropTypes.string,
+  sheets: PropTypes.array.isRequired, // eslint-disable-line react/forbid-prop-types
+  market: PropTypes.shape({ code: PropTypes.string, name: PropTypes.string }),
+  uploader: PropTypes.string,
+  checkedAt: PropTypes.instanceOf(Date),
+};
+FileDetails.defaultProps = { fileName: "", market: null, uploader: "", checkedAt: null };
+
 function SheetCard({ sheet, action, onActionChange, attachment, onAttachmentChange }) {
   const total = sheet.total || 0;
   const valid = sheet.valid || 0;
@@ -65,10 +107,15 @@ function SheetCard({ sheet, action, onActionChange, attachment, onAttachmentChan
           />
         </Stack>
 
-        <MDTypography variant="button" color="text">
-          {total} rows &middot; ✓ {valid} valid &middot; ✕ {sheet.rejected || 0} rejected
-          {sheet.warnings?.length ? ` · ⚠ ${sheet.warnings.length} warn` : ""}
+        <MDTypography variant="button" color="text" data-testid="sheet-summary">
+          Total rows: {total} &middot; Fine: {valid} &middot; Warnings:{" "}
+          {sheet.warnings?.length || 0} &middot; Errors: {sheet.rejected || 0}
         </MDTypography>
+        {sheet.total_amount !== undefined && sheet.total_amount !== null && (
+          <MDTypography variant="button" color="text" display="block" data-testid="sheet-total">
+            Total amount: <strong>{pesoText(sheet.total_amount)}</strong>
+          </MDTypography>
+        )}
 
         {sheet.method_breakdown && (
           <MDBox mt={1}>
@@ -168,7 +215,15 @@ SheetCard.propTypes = {
 SheetCard.defaultProps = { attachment: null };
 
 function ReviewScreen({
-  inspectResult, perSheetActions, onActionChange, attachment, onAttachmentChange, market,
+  inspectResult,
+  perSheetActions,
+  onActionChange,
+  attachment,
+  onAttachmentChange,
+  market,
+  fileName,
+  uploader,
+  checkedAt,
 }) {
   if (!inspectResult) return null;
 
@@ -186,6 +241,14 @@ function ReviewScreen({
         <strong>Validation only — nothing saved yet.</strong> Review each sheet below, choose an
         action per sheet, then configure how to save.
       </Alert>
+
+      <FileDetails
+        fileName={fileName}
+        sheets={sheets}
+        market={market}
+        uploader={uploader}
+        checkedAt={checkedAt}
+      />
 
       {unrecognized.length > 0 && (
         <Alert severity="warning" sx={{ mb: 2 }}>
@@ -214,7 +277,17 @@ ReviewScreen.propTypes = {
   attachment: PropTypes.object, // eslint-disable-line react/forbid-prop-types
   onAttachmentChange: PropTypes.func.isRequired,
   market: PropTypes.shape({ code: PropTypes.string, name: PropTypes.string }),
+  fileName: PropTypes.string,
+  uploader: PropTypes.string,
+  checkedAt: PropTypes.instanceOf(Date),
 };
-ReviewScreen.defaultProps = { inspectResult: null, attachment: null, market: null };
+ReviewScreen.defaultProps = {
+  inspectResult: null,
+  attachment: null,
+  market: null,
+  fileName: "",
+  uploader: "",
+  checkedAt: null,
+};
 
 export default ReviewScreen;

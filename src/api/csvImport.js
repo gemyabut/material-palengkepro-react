@@ -41,6 +41,23 @@ export async function inspectWorkbook(file, marketCode) {
   return data;
 }
 
+// BUG-162 (D162-4): the Cancel Upload button. Saves nothing; the server writes one audit entry with the file name,
+// market and the review screen's per-sheet summary (only those fields are sent).
+export async function cancelUpload({ fileName, marketCode, sheets } = {}) {
+  const { data } = await apiClient.post("/csv-import/cancel/", {
+    file_name: fileName,
+    market_code: marketCode || "",
+    sheets: (sheets || []).map((s) => ({
+      domain: s.domain,
+      total: s.total,
+      valid: s.valid,
+      rejected: s.rejected,
+      total_amount: s.total_amount,
+    })),
+  });
+  return data;
+}
+
 // Unit 51 Stage F — commits a workbook. perSheetActions is a plain object
 // {domain: "upsert"|"create"|"skip-existing"|"skip"}, reshaped here into the
 // backend's {domain: {action: ...}} contract (csv_import Stage D). marketCode
