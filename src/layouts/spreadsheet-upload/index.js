@@ -9,7 +9,7 @@ import MDTypography from "components/MDTypography";
 
 import { canSeeAllImportJobs } from "utils/permissions";
 import useUploadDomains from "hooks/useUploadDomains";
-import { inspectWorkbook, commitWorkbook, getMyUploadMarkets } from "api/csvImport";
+import { inspectWorkbook, commitWorkbook, cancelUpload, getMyUploadMarkets } from "api/csvImport";
 
 import FileDropzone from "./components/FileDropzone";
 import MarketStep from "./components/MarketStep";
@@ -25,6 +25,16 @@ import "./spreadsheet-upload.css";
 function getRole() {
   const t = localStorage.getItem("access_token") || sessionStorage.getItem("access_token");
   try { return (jwtDecode(t).role || "").toLowerCase(); } catch { return ""; }
+}
+
+function getUploader() {
+  const t = localStorage.getItem("access_token") || sessionStorage.getItem("access_token");
+  try {
+    const claims = jwtDecode(t);
+    return claims.username || claims.name || "";
+  } catch {
+    return "";
+  }
 }
 
 // Unit 51 Stage F — 3-screen controller (Review -> Save -> Finished), replacing
@@ -64,6 +74,10 @@ function SpreadsheetUpload() {
 
   const historyRef = useRef(null);
 
+  // BUG-162: when the file was checked, and whether Cancel Upload is being recorded
+  const [checkedAt, setCheckedAt] = useState(null);
+  const [cancelling, setCancelling] = useState(false);
+
   useEffect(() => {
     getMyUploadMarkets()
       .then((data) => {
@@ -90,6 +104,7 @@ function SpreadsheetUpload() {
     try {
       const data = await inspectWorkbook(f, marketCode);
       setInspectResult(data);
+      setCheckedAt(new Date());
       setPerSheetActions({}); // fresh file -> per-sheet actions default back to "upsert"
     } catch (err) {
       setError(err?.response?.data?.error || err.message || "Could not read this workbook.");
@@ -155,6 +170,25 @@ function SpreadsheetUpload() {
     setError(null);
     setScreen(SCREEN.REVIEW);
     // marketCode intentionally preserved — "upload another" to the same market
+  };
+
+  // BUG-162 (D162-4): Cancel Upload tells the server (one audit entry), saves nothing, and clears the screen.
+  // A failed record never keeps the user on a screen they chose to leave.
+  const handleCancel = async () => {
+    setCancelling(true);
+    try {
+      await cancelUpload({
+        fileName: file?.name,
+        marketCode: effectiveMarket?.code || marketCode,
+        sheets: inspectResult?.sheets,
+      });
+    } catch (err) {
+      // the entry is a record only; nothing was saved either way
+    } finally {
+      setCancelling(false);
+      handleUploadAnother();
+      setCheckedAt(null);
+    }
   };
 
   const handleViewHistory = () => {
@@ -230,6 +264,9 @@ function SpreadsheetUpload() {
                       attachment={attachment}
                       onAttachmentChange={setAttachment}
                       market={effectiveMarket}
+                      fileName={file?.name}
+                      uploader={getUploader()}
+                      checkedAt={checkedAt}
                     />
                     <SavePanel
                       saveMode={saveMode}
@@ -239,6 +276,8 @@ function SpreadsheetUpload() {
                       onSave={handleSave}
                       saving={screen === SCREEN.SAVING}
                       marketCode={effectiveMarket?.code}
+                      onCancel={handleCancel}
+                      cancelling={cancelling}
                     />
                   </>
                 )}

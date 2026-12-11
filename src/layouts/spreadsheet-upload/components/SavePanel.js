@@ -1,5 +1,16 @@
 import PropTypes from "prop-types";
-import { Button, Card, CardContent, FormControl, FormControlLabel, Radio, RadioGroup, TextField } from "@mui/material";
+import {
+  Alert,
+  Button,
+  Card,
+  CardContent,
+  FormControl,
+  FormControlLabel,
+  Radio,
+  RadioGroup,
+  Stack,
+  TextField,
+} from "@mui/material";
 import SaveIcon from "@mui/icons-material/Save";
 import MDBox from "components/MDBox";
 import MDTypography from "components/MDTypography";
@@ -10,11 +21,23 @@ const SAVE_MODES = [
   { value: "all_with_warnings", label: "Save with warnings — commit despite rejects (requires approver)" },
 ];
 
+// BUG-162 (D162-4): the words the Lead set for the confirm step.
+export const CONFIRM_WARNING =
+  "This action will affect financial records. Please review before confirming.";
+
 function SavePanel({
-  saveMode, onSaveModeChange, approverId, onApproverIdChange, onSave, saving, marketCode,
+  saveMode,
+  onSaveModeChange,
+  approverId,
+  onApproverIdChange,
+  onSave,
+  saving,
+  marketCode,
+  onCancel,
+  cancelling,
 }) {
   const needsApprover = saveMode === "all_with_warnings";
-  const disabled = saving || (needsApprover && !approverId.trim());
+  const disabled = saving || cancelling || (needsApprover && !approverId.trim());
 
   return (
     <Card sx={{ mt: 2 }}>
@@ -43,7 +66,11 @@ function SavePanel({
           </MDBox>
         )}
 
-        <MDBox mt={2}>
+        <Alert severity="warning" sx={{ mt: 2 }}>
+          {CONFIRM_WARNING}
+        </Alert>
+
+        <Stack direction="row" spacing={2} mt={2}>
           <Button
             variant="contained"
             color="success"
@@ -52,9 +79,18 @@ function SavePanel({
             onClick={onSave}
             disabled={disabled}
           >
-            {saving ? "Saving..." : marketCode ? `Save to ${marketCode}` : "Save"}
+            {saving ? "Saving..." : "Confirm and Import"}
           </Button>
-        </MDBox>
+          <Button
+            variant="outlined"
+            color="error"
+            size="large"
+            onClick={onCancel}
+            disabled={saving || cancelling}
+          >
+            Cancel Upload
+          </Button>
+        </Stack>
       </CardContent>
     </Card>
   );
@@ -68,7 +104,9 @@ SavePanel.propTypes = {
   onSave: PropTypes.func.isRequired,
   saving: PropTypes.bool,
   marketCode: PropTypes.string,
+  onCancel: PropTypes.func.isRequired,
+  cancelling: PropTypes.bool,
 };
-SavePanel.defaultProps = { saving: false, marketCode: null };
+SavePanel.defaultProps = { saving: false, marketCode: null, cancelling: false };
 
 export default SavePanel;
