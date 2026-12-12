@@ -113,7 +113,7 @@ export default function AgingDashboard() {
             {/* Bar chart + summary stats */}
             <Grid container spacing={3} mb={3}>
               <Grid item xs={12} md={8}>
-                <AgingBarChart byBucket={data.by_bucket} />
+                <AgingBarChart byBucket={data.by_bucket} pastDueOnly={pastDueOnly} />
               </Grid>
               <Grid item xs={12} md={4}>
                 <Card sx={{ height: "100%" }}>

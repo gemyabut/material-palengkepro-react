@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import PropTypes from "prop-types";
 import Table from "@mui/material/Table";
 import TableBody from "@mui/material/TableBody";
 import TableCell from "@mui/material/TableCell";
@@ -7,8 +8,10 @@ import TableContainer from "@mui/material/TableContainer";
 import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import Pagination from "@mui/material/Pagination";
+import TextField from "@mui/material/TextField";
 import MDTypography from "components/MDTypography";
 import MDBox from "components/MDBox";
+import { PAST_DUE_CURRENT_LABEL } from "layouts/aging/utils/agingCards";
 
 // /finance/aging/ returns a full aggregation report (KPI cards + bar chart
 // sum across ALL tenants, not just one page), so this table can't ask the
@@ -35,16 +38,29 @@ const AMOUNT_KEYS = new Set(["current","d31_60","d61_90","d90_plus","past_due_ov
 export default function AgingBucketTable({ rows, pastDueOnly }) {
   const navigate = useNavigate();
   const [page, setPage] = useState(1);
+  const [search, setSearch] = useState("");
 
   // BUG-168 (D168-3): with "Past due only" on, the server already returns only tenants with something past due.
-  const displayRows = rows;
+  // BUG-215: the search box filters the loaded rows by tenant name or stall; the cards, chart and summary don't follow it.
+  const query = search.trim().toLowerCase();
+  const displayRows = query
+    ? rows.filter(
+        (r) =>
+          (r.full_name || "").toLowerCase().includes(query) ||
+          (r.stall || "").toLowerCase().includes(query)
+      )
+    : rows;
 
   useEffect(() => { setPage(1); }, [pastDueOnly]);
 
   const pagedRows = displayRows.slice((page - 1) * DEFAULT_LIMIT, page * DEFAULT_LIMIT);
   const handlePageChange = (_, value) => setPage(value);
+  const handleSearch = (e) => {
+    setSearch(e.target.value);
+    setPage(1);
+  };
 
-  if (!displayRows || displayRows.length === 0) {
+  if (!rows || rows.length === 0) {
     return (
       <MDBox p={2}>
         <MDTypography variant="body2" color="secondary">
@@ -56,6 +72,22 @@ export default function AgingBucketTable({ rows, pastDueOnly }) {
 
   return (
     <MDBox>
+      <MDBox px={2} pb={1}>
+        <TextField
+          size="small"
+          label="Search tenant or stall"
+          value={search}
+          onChange={handleSearch}
+          fullWidth
+        />
+      </MDBox>
+      {displayRows.length === 0 && (
+        <MDBox p={2}>
+          <MDTypography variant="body2" color="secondary">
+            No tenant or stall matches your search.
+          </MDTypography>
+        </MDBox>
+      )}
       <TableContainer>
         <Table size="small">
           <TableHead>
@@ -66,7 +98,7 @@ export default function AgingBucketTable({ rows, pastDueOnly }) {
                   align={AMOUNT_KEYS.has(c.key) ? "right" : "left"}
                   sx={{ fontWeight: "bold", whiteSpace: "nowrap" }}
                 >
-                  {c.label}
+                  {c.key === "current" && pastDueOnly ? PAST_DUE_CURRENT_LABEL : c.label}
                 </TableCell>
               ))}
             </TableRow>
@@ -114,3 +146,8 @@ export default function AgingBucketTable({ rows, pastDueOnly }) {
     </MDBox>
   );
 }
+
+AgingBucketTable.propTypes = {
+  rows: PropTypes.array,
+  pastDueOnly: PropTypes.bool,
+};

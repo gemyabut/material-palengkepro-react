@@ -1,5 +1,8 @@
 // BUG-167 / BUG-169 (Heart MDU-045, MDU-047): numbers for the Aging Dashboard's cards.
 
+// BUG-168 (D168-4) / BUG-205: with "Past due only" on, the first bucket holds only invoices already past due (1–30 days).
+export const PAST_DUE_CURRENT_LABEL = "1–30 Days Past Due";
+
 const centavos = (v) => Math.round(Number(v ?? 0) * 100);
 
 // Tenants whose amount in this bucket is above zero (a tenant owing in two buckets counts in both).
