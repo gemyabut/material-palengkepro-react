@@ -321,6 +321,8 @@ export default function DepositBatchDetailPage() {
                 ["₱1 coins",     batch.coin_1,    1],
                 ["25¢ coins",    batch.coin_025,  0.25],
                 ["10¢ coins",    batch.coin_010,  0.10],
+                ["5¢ coins", batch.coin_005, 0.05],
+                ["1¢ coins", batch.coin_001, 0.01],
               ].filter(([, count]) => count > 0).map(([label, count, unit]) => (
                 <MDBox key={label} display="flex" justifyContent="space-between" mb={0.5}>
                   <MDTypography variant="caption">{label} × {count}</MDTypography>

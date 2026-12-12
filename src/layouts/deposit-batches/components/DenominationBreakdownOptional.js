@@ -22,6 +22,8 @@ export const EMPTY_DENOM = {
   coin_1: 0,
   coin_025: 0,
   coin_010: 0,
+  coin_005: 0,
+  coin_001: 0,
 };
 
 export { computeDenomTotal, denomFieldsEntered };

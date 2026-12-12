@@ -22,7 +22,7 @@ const peso = (v) =>
 
 const EMPTY_DENOM = {
   bill_1000: 0, bill_500: 0, bill_200: 0, bill_100: 0, bill_50: 0, bill_20: 0,
-  coin_20: 0, coin_10: 0, coin_5: 0, coin_1: 0, coin_025: 0, coin_010: 0,
+  coin_20: 0, coin_10: 0, coin_5: 0, coin_1: 0, coin_025: 0, coin_010: 0, coin_005: 0, coin_001: 0,
 };
 
 // Unit 21.5 F1b-8 — ported from SubmitIntakeForm.js (the old Phase B submit
