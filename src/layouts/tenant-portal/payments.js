@@ -133,12 +133,18 @@ export default function TenantPayments() {
                           />
                         </TableCell>
                         <TableCell>
-                          <Tooltip title="Download receipt PDF">
+                          <Tooltip
+                            title={
+                              p.status === "DRAFT"
+                                ? "Available after the market office checks the payment"
+                                : "Download receipt PDF"
+                            }
+                          >
                             <span>
                               <IconButton
                                 size="small"
                                 onClick={() => handleReceiptPdf(p.id, p.receipt_number)}
-                                disabled={downloadingId === p.id}
+                                disabled={downloadingId === p.id || p.status === "DRAFT"}
                               >
                                 {downloadingId === p.id
                                   ? <CircularProgress size={16} />
