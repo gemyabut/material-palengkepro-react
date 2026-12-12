@@ -269,6 +269,11 @@ export default function DepositBatchDetailPage() {
                     />
                   </Grid>
                 )}
+                {batch.status === "CONFIRMED" && (
+                  <Grid item xs={6}>
+                    <LV label="Confirmed by" value={batch.confirmed_by_name || "—"} />
+                  </Grid>
+                )}
               </Grid>
             </Paper>
           </Grid>
