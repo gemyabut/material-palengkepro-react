@@ -1,3 +1,4 @@
+import PropTypes from "prop-types";
 import Chip from "@mui/material/Chip";
 import MDBox from "components/MDBox";
 import MDTypography from "components/MDTypography";
@@ -19,7 +20,9 @@ function GatePill({ label, passed }) {
 export default function CashierIntakeHeader({ intake, role, onVerified }) {
   return (
     <MDBox mb={3}>
-      <MDTypography variant="h5">Cashier Intake #{intake.id}</MDTypography>
+      <MDTypography variant="h5">
+        Cashier Intake {intake.intake_code || `#${intake.id}`}
+      </MDTypography>
       <MDTypography variant="body2" color="secondary">
         Collector: {intake.collector_name} &middot; Date: {intake.date}
       </MDTypography>
@@ -36,3 +39,9 @@ export default function CashierIntakeHeader({ intake, role, onVerified }) {
     </MDBox>
   );
 }
+
+CashierIntakeHeader.propTypes = {
+  intake: PropTypes.object,
+  role: PropTypes.string,
+  onVerified: PropTypes.func,
+};

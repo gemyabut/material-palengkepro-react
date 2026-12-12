@@ -15,6 +15,7 @@ import DenominationBreakdown, {
 } from "./DenominationBreakdown";
 import DenominationCompareTable from "./DenominationCompareTable";
 import CheckSection from "./CheckSection";
+import VarianceReasonField, { varianceReasonError } from "./VarianceReasonField";
 import DigitalVerifySection from "./DigitalVerifySection";
 
 const peso = (v) =>
@@ -56,7 +57,8 @@ export default function AcceptPaymentsForm({ intake, onAccept, submitting }) {
   const eWallet = parseFloat(actualEWallet) || 0;
   const bank = parseFloat(actualBank) || 0;
   const grandTotal = cash + check + eWallet + bank;
-  const variance = actualCash !== "" ? grandTotal - expected : null;
+  // BUG-230: the server works the variance out from cash only (cash - expected).
+  const variance = actualCash !== "" ? cash - expected : null;
 
   const denomTotal = computeDenomTotal(denomFields);
   const denomEntered = denomFieldsEntered(denomFields);
@@ -89,8 +91,8 @@ export default function AcceptPaymentsForm({ intake, onAccept, submitting }) {
     if (!bankEffectiveConfirmed) {
       errs.bankConfirmed = "Please verify bank deposit receipts before submitting.";
     }
-    if (variance !== null && variance !== 0 && !varianceReason.trim()) {
-      errs.varianceReason = "Reason is required when variance is not zero.";
+    if (variance !== null && variance !== 0 && varianceReasonError(varianceReason)) {
+      errs.varianceReason = varianceReasonError(varianceReason);
     }
     setFieldErr(errs);
     return Object.keys(errs).length === 0;
@@ -202,7 +204,17 @@ export default function AcceptPaymentsForm({ intake, onAccept, submitting }) {
             <MDTypography variant="body2" fontWeight="medium">{peso(grandTotal)}</MDTypography>
           </MDBox>
           <MDBox display="flex" justifyContent="space-between" mb={0.5}>
-            <MDTypography variant="body2" color="secondary">Expected</MDTypography>
+            <MDTypography variant="body2" color="secondary">
+              Cash counted
+            </MDTypography>
+            <MDTypography variant="body2" fontWeight="medium">
+              {peso(cash)}
+            </MDTypography>
+          </MDBox>
+          <MDBox display="flex" justifyContent="space-between" mb={0.5}>
+            <MDTypography variant="body2" color="secondary">
+              Expected cash
+            </MDTypography>
             <MDTypography variant="body2" fontWeight="medium">{peso(expected)}</MDTypography>
           </MDBox>
           {variance !== null && (
@@ -217,15 +229,13 @@ export default function AcceptPaymentsForm({ intake, onAccept, submitting }) {
         </MDBox>
 
         {variance !== null && variance !== 0 && (
-          <TextField
-            label="Variance Reason *"
-            multiline
-            rows={3}
+          <VarianceReasonField
             value={varianceReason}
-            onChange={(e) => { setVarianceReason(e.target.value); clearErrors(); }}
-            error={!!fieldErr.varianceReason}
-            helperText={fieldErr.varianceReason}
-            fullWidth
+            onChange={(t) => {
+              setVarianceReason(t);
+              clearErrors();
+            }}
+            error={fieldErr.varianceReason}
           />
         )}
 

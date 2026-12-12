@@ -20,10 +20,13 @@ export default function PaymentList({ payments, role, onFlag }) {
       <TableHead>
         <TableRow>
           <TableCell>Tenant</TableCell>
+          <TableCell>Tenant ID</TableCell>
+          <TableCell>Lease ID</TableCell>
           <TableCell>Stall</TableCell>
           <TableCell>Charge</TableCell>
           <TableCell align="right">Total amount</TableCell>
           <TableCell>Receipt#</TableCell>
+          <TableCell>Applied to</TableCell>
           <TableCell>Status</TableCell>
           <TableCell>Action</TableCell>
         </TableRow>

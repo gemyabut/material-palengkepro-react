@@ -1,4 +1,5 @@
 import { useState } from "react";
+import PropTypes from "prop-types";
 import TableRow from "@mui/material/TableRow";
 import TableCell from "@mui/material/TableCell";
 import IconButton from "@mui/material/IconButton";
@@ -11,6 +12,7 @@ import MDBox from "components/MDBox";
 import MDTypography from "components/MDTypography";
 import PaymentStatusBadge from "components/PaymentStatusBadge";
 import { canFlagPayment } from "utils/permissions";
+import AppliedToCell from "./AppliedToCell";
 
 const peso = (v) =>
   `₱${Number(v ?? 0).toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -33,11 +35,16 @@ export default function PostPaymentsRow({ payment, role, onFlag }) {
           </IconButton>
         </TableCell>
         <TableCell>{payment.tenant_name || "—"}</TableCell>
+        <TableCell>{payment.tenant_code || "—"}</TableCell>
+        <TableCell>{payment.lease_code || "—"}</TableCell>
         <TableCell>{payment.stall_number || "—"}</TableCell>
         <TableCell>{payment.payment_type}</TableCell>
         <TableCell align="right">{peso(payment.amount)}</TableCell>
         <TableCell>
           {payment.receipt_type}-{payment.receipt_number || "—"}
+        </TableCell>
+        <TableCell>
+          <AppliedToCell payment={payment} />
         </TableCell>
         <TableCell>
           <PaymentStatusBadge status={payment.status} />
@@ -51,7 +58,7 @@ export default function PostPaymentsRow({ payment, role, onFlag }) {
         </TableCell>
       </TableRow>
       <TableRow>
-        <TableCell colSpan={8} sx={{ py: 0, borderBottom: open ? undefined : "none" }}>
+        <TableCell colSpan={11} sx={{ py: 0, borderBottom: open ? undefined : "none" }}>
           <Collapse in={open} timeout="auto" unmountOnExit>
             <MDBox py={2} px={2}>
               <Grid container spacing={2}>
@@ -95,3 +102,9 @@ export default function PostPaymentsRow({ payment, role, onFlag }) {
     </>
   );
 }
+
+PostPaymentsRow.propTypes = {
+  payment: PropTypes.object,
+  role: PropTypes.string,
+  onFlag: PropTypes.func,
+};
