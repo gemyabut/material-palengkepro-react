@@ -19,6 +19,7 @@ import { getMarket } from "api/markets";
 import useProfile from "layouts/profile/hooks/useProfile";
 import UnderARReviewTile from "./components/UnderARReviewTile";
 import BottleneckAlertCard from "./components/BottleneckAlertCard";
+import CashStartNotice from "layouts/cash-position/components/CashStartNotice";
 
 function getRole() {
   const t = localStorage.getItem("access_token") || sessionStorage.getItem("access_token");
@@ -206,6 +207,7 @@ export default function CashAccountabilityPage() {
 
         {!loading && data && (
           <>
+            <CashStartNotice start={data.cash_screen_start} undated={data.undated_movements} />
             {/* ── Invariant card ──────────────────────────────────────── */}
             <Paper variant="outlined" sx={{ p: 3, mb: 3 }}>
               <MDBox

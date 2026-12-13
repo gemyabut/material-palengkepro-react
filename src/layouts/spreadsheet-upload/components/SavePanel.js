@@ -4,6 +4,7 @@ import {
   Button,
   Card,
   CardContent,
+  Checkbox,
   FormControl,
   FormControlLabel,
   Radio,
@@ -35,6 +36,9 @@ function SavePanel({
   marketCode,
   onCancel,
   cancelling,
+  canPostHistorical,
+  postHistorical,
+  onPostHistoricalChange,
 }) {
   const needsApprover = saveMode === "all_with_warnings";
   const disabled = saving || cancelling || (needsApprover && !approverId.trim());
@@ -52,6 +56,26 @@ function SavePanel({
             ))}
           </RadioGroup>
         </FormControl>
+
+        {canPostHistorical && (
+          <MDBox mt={1} data-testid="historical-option">
+            <FormControlLabel
+              control={
+                <Checkbox
+                  size="small"
+                  checked={postHistorical && saveMode === "all_or_nothing"}
+                  disabled={saveMode !== "all_or_nothing"}
+                  onChange={(e) => onPostHistoricalChange(e.target.checked)}
+                />
+              }
+              label="Historical collections — post on save"
+            />
+            <MDTypography variant="caption" color="text" display="block">
+              Posts the payments of this upload when it is saved. Only with All or nothing, so an
+              upload that stops posts nothing.
+            </MDTypography>
+          </MDBox>
+        )}
 
         {needsApprover && (
           <MDBox mt={1} maxWidth={320}>
@@ -106,7 +130,17 @@ SavePanel.propTypes = {
   marketCode: PropTypes.string,
   onCancel: PropTypes.func.isRequired,
   cancelling: PropTypes.bool,
+  canPostHistorical: PropTypes.bool,
+  postHistorical: PropTypes.bool,
+  onPostHistoricalChange: PropTypes.func,
 };
-SavePanel.defaultProps = { saving: false, marketCode: null, cancelling: false };
+SavePanel.defaultProps = {
+  saving: false,
+  marketCode: null,
+  cancelling: false,
+  canPostHistorical: false,
+  postHistorical: false,
+  onPostHistoricalChange: () => {},
+};
 
 export default SavePanel;

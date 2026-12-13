@@ -27,3 +27,18 @@ export async function searchTenants(q) {
   const { data } = await apiClient.get("/finance/tenant-inquiry/", { params: { q } });
   return data.results || [];
 }
+
+// BUG-152: one stall's statement for one month. Read-only on the server.
+export async function getTenantStalls(tenantId) {
+  const { data } = await apiClient.get("/finance/statements/stalls/", {
+    params: { tenant: tenantId },
+  });
+  return data.results || [];
+}
+
+export async function getStallStatement(tenantId, stallId, month) {
+  const { data } = await apiClient.get("/finance/statements/stall-month/", {
+    params: { tenant: tenantId, stall: stallId, month },
+  });
+  return data;
+}

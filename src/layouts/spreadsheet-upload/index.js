@@ -17,6 +17,7 @@ import ReviewScreen from "./components/ReviewScreen";
 import SavePanel from "./components/SavePanel";
 import ProgressModal from "./components/ProgressModal";
 import ResultsScreen from "./components/ResultsScreen";
+import HistoricalPostingPanel, { canPostHistorical } from "./components/HistoricalPostingPanel";
 import ImportHistoryTable from "./components/ImportHistoryTable";
 import TemplatesDropdown from "./components/TemplatesDropdown";
 
@@ -73,6 +74,14 @@ function SpreadsheetUpload() {
   const [marketCode,        setMarketCode]      = useState("");
 
   const historyRef = useRef(null);
+
+  // BUG-151 Part 1: "Historical collections — post on save" (the four roles; All or nothing only)
+  const historicalAllowed = canPostHistorical(role);
+  const [postHistorical, setPostHistorical] = useState(false);
+  const handleSaveModeChange = (mode) => {
+    setSaveMode(mode);
+    if (mode !== "all_or_nothing") setPostHistorical(false);
+  };
 
   // BUG-162: when the file was checked, and whether Cancel Upload is being recorded
   const [checkedAt, setCheckedAt] = useState(null);
@@ -141,6 +150,7 @@ function SpreadsheetUpload() {
         approverId: saveMode === "all_with_warnings" ? approverId : undefined,
         attachment,
         marketCode,
+        postHistorical: historicalAllowed && saveMode === "all_or_nothing" && postHistorical,
       });
       setCommitResult(data);
       setSourceWasXlsx(file.name.toLowerCase().endsWith(".xlsx"));
@@ -163,6 +173,7 @@ function SpreadsheetUpload() {
     setInspectResult(null);
     setPerSheetActions({});
     setSaveMode("commit");
+    setPostHistorical(false);
     setApproverId("");
     setAttachment(null);
     setCommitResult(null);
@@ -270,7 +281,7 @@ function SpreadsheetUpload() {
                     />
                     <SavePanel
                       saveMode={saveMode}
-                      onSaveModeChange={setSaveMode}
+                      onSaveModeChange={handleSaveModeChange}
                       approverId={approverId}
                       onApproverIdChange={setApproverId}
                       onSave={handleSave}
@@ -278,6 +289,9 @@ function SpreadsheetUpload() {
                       marketCode={effectiveMarket?.code}
                       onCancel={handleCancel}
                       cancelling={cancelling}
+                      canPostHistorical={historicalAllowed}
+                      postHistorical={postHistorical}
+                      onPostHistoricalChange={setPostHistorical}
                     />
                   </>
                 )}
@@ -297,6 +311,8 @@ function SpreadsheetUpload() {
         </Card>
 
         <ProgressModal open={screen === SCREEN.SAVING} />
+
+        {historicalAllowed && <HistoricalPostingPanel marketCode={effectiveMarket?.code} />}
 
         <Divider sx={{ my: 2 }} />
 

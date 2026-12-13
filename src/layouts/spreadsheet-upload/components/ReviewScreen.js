@@ -1,3 +1,4 @@
+import { useState } from "react";
 import PropTypes from "prop-types";
 import {
   Alert,
@@ -90,22 +91,30 @@ FileDetails.defaultProps = { fileName: "", market: null, uploader: "", checkedAt
 
 // BUG-162 part C (D12): what an update row would change in an existing tenant, old → new. Nothing is saved yet.
 export function TenantChanges({ sheet }) {
+  // BUG-162 part C, second step (D12): the money uploads use the same table, for their records
+  const isTenant = sheet.domain === "tenant";
   const lines = [];
   sheet.changes.forEach((item) => {
     item.changes.forEach((c) => {
-      lines.push({ key: `${item.row}-${c.field}`, row: item.row, tenant: item.tenant, ...c });
+      lines.push({
+        key: `${item.row}-${c.field}`,
+        row: item.row,
+        tenant: isTenant ? item.tenant : item.record,
+        ...c,
+      });
     });
   });
   return (
-    <MDBox mt={1.5} data-testid="tenant-changes">
+    <MDBox mt={1.5} data-testid={isTenant ? "tenant-changes" : "record-changes"}>
       <MDTypography variant="caption" fontWeight="bold">
-        Changes to existing tenants (old → new){sheet.changes_cut ? " — the first ones only" : ""}
+        Changes to existing {isTenant ? "tenants" : "records"} (old → new)
+        {sheet.changes_cut ? " — the first ones only" : ""}
       </MDTypography>
       <Table size="small">
         <TableHead>
           <TableRow>
             <TableCell>Row</TableCell>
-            <TableCell>Tenant</TableCell>
+            <TableCell>{isTenant ? "Tenant" : "Record"}</TableCell>
             <TableCell>Field</TableCell>
             <TableCell>Old → New</TableCell>
           </TableRow>
@@ -128,6 +137,58 @@ export function TenantChanges({ sheet }) {
 }
 
 TenantChanges.propTypes = {
+  sheet: PropTypes.object.isRequired, // eslint-disable-line react/forbid-prop-types
+};
+
+const ROW_STATUSES = ["Error", "Duplicate", "Warning", "Valid"];
+const STATUS_COLORS = { Error: "error", Duplicate: "info", Warning: "warning", Valid: "success" };
+
+// BUG-162 part B (D162-1, D162-2): one label per row, with a filter and a count per status. Labels only.
+export function RowStatusTable({ sheet }) {
+  const [filter, setFilter] = useState("All");
+  const counts = sheet.status_counts || {};
+  const shown = sheet.rows.filter((r) => filter === "All" || r.status === filter);
+  return (
+    <MDBox mt={1.5} data-testid="row-status">
+      <MDTypography variant="caption" fontWeight="bold">
+        Rows{sheet.rows_cut ? " — the first ones only" : ""}
+      </MDTypography>
+      <Stack direction="row" spacing={1} flexWrap="wrap" mb={1}>
+        {["All", ...ROW_STATUSES].map((name) => (
+          <Chip
+            key={name}
+            size="small"
+            data-filter={name}
+            variant={filter === name ? "filled" : "outlined"}
+            color={name === "All" ? "default" : STATUS_COLORS[name]}
+            label={`${name}: ${name === "All" ? sheet.total : counts[name] || 0}`}
+            onClick={() => setFilter(name)}
+          />
+        ))}
+      </Stack>
+      <Table size="small">
+        <TableHead>
+          <TableRow>
+            <TableCell>Row</TableCell>
+            <TableCell>Status</TableCell>
+            <TableCell>Reason</TableCell>
+          </TableRow>
+        </TableHead>
+        <TableBody>
+          {shown.map((r) => (
+            <TableRow key={r.row} data-status={r.status}>
+              <TableCell>{r.row}</TableCell>
+              <TableCell>{r.status}</TableCell>
+              <TableCell>{r.reason}</TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </MDBox>
+  );
+}
+
+RowStatusTable.propTypes = {
   sheet: PropTypes.object.isRequired, // eslint-disable-line react/forbid-prop-types
 };
 
@@ -161,13 +222,46 @@ function SheetCard({ sheet, action, onActionChange, attachment, onAttachmentChan
         )}
 
         {sheet.new_rows !== undefined && (
-          <MDTypography variant="button" color="text" display="block" data-testid="tenant-counts">
-            New tenants: <strong>{sheet.new_rows}</strong> &middot; Updates to existing tenants:{" "}
-            <strong>{sheet.update_rows}</strong>
+          <MDTypography
+            variant="button"
+            color="text"
+            display="block"
+            data-testid={sheet.domain === "tenant" ? "tenant-counts" : "record-counts"}
+          >
+            {sheet.domain === "tenant" ? "New tenants" : "New records"}:{" "}
+            <strong>{sheet.new_rows}</strong> &middot;{" "}
+            {sheet.domain === "tenant"
+              ? "Updates to existing tenants"
+              : "Updates to existing records"}
+            : <strong>{sheet.update_rows}</strong>
+            {sheet.not_compared > 0 && (
+              <span data-testid="not-compared">
+                {" "}
+                &middot; Not compared: <strong>{sheet.not_compared}</strong> (the row names its
+                lease or staff in a way the check does not look up; saving still resolves it)
+              </span>
+            )}
           </MDTypography>
         )}
 
+        {sheet.not_compared_rows?.length > 0 && (
+          <MDBox data-testid="not-compared-rows">
+            {sheet.not_compared_rows.map((item) => (
+              <MDTypography key={item.row} variant="caption" color="text" display="block">
+                Row {item.row}: {item.reason}
+              </MDTypography>
+            ))}
+            {sheet.not_compared_rows_cut && (
+              <MDTypography variant="caption" color="text" display="block">
+                Only the first {sheet.not_compared_rows.length} rows are listed.
+              </MDTypography>
+            )}
+          </MDBox>
+        )}
+
         {sheet.changes?.length > 0 && !isSkipped && <TenantChanges sheet={sheet} />}
+
+        {sheet.rows?.length > 0 && !isSkipped && <RowStatusTable sheet={sheet} />}
 
         {sheet.method_breakdown && (
           <MDBox mt={1}>

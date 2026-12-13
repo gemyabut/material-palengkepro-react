@@ -19,6 +19,7 @@ import { getMarket } from "api/markets";
 import useProfile from "layouts/profile/hooks/useProfile";
 import AccountTypeSection from "./components/AccountTypeSection";
 import DeductionsTodayWidget from "./components/DeductionsTodayWidget";
+import CashStartNotice from "./components/CashStartNotice";
 import { toLocalDateString } from "utils/dates";
 
 function getRole() {
@@ -184,6 +185,7 @@ export default function CashPositionDashboard() {
 
         {!loading && data && (
           <>
+            <CashStartNotice start={data.cash_screen_start} undated={data.undated_movements} />
             {accountTypes.map((type) => (
               <AccountTypeSection key={type} accountType={type} accounts={data[type] ?? []} />
             ))}
