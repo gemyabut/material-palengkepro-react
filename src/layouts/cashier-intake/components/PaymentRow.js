@@ -1,9 +1,11 @@
+import PropTypes from "prop-types";
 import { useNavigate } from "react-router-dom";
 import TableRow from "@mui/material/TableRow";
 import TableCell from "@mui/material/TableCell";
 import Button from "@mui/material/Button";
 import PaymentStatusBadge from "components/PaymentStatusBadge";
 import { canFlagPayment, canCorrectFlaggedPayment } from "utils/permissions";
+import AppliedToCell from "layouts/eod-collection/components/AppliedToCell";
 
 const peso = (v) =>
   `₱${Number(v ?? 0).toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -19,11 +21,16 @@ export default function PaymentRow({ payment, role, onFlag }) {
   return (
     <TableRow>
       <TableCell>{payment.tenant_name || "—"}</TableCell>
+      <TableCell>{payment.tenant_code || "—"}</TableCell>
+      <TableCell>{payment.lease_code || "—"}</TableCell>
       <TableCell>{payment.stall_number || "—"}</TableCell>
       <TableCell>{payment.payment_type}</TableCell>
       <TableCell align="right">{peso(payment.amount)}</TableCell>
       <TableCell>
         {payment.receipt_type}-{payment.receipt_number || "—"}
+      </TableCell>
+      <TableCell>
+        <AppliedToCell payment={payment} />
       </TableCell>
       <TableCell>
         <PaymentStatusBadge status={payment.status} />
@@ -43,3 +50,9 @@ export default function PaymentRow({ payment, role, onFlag }) {
     </TableRow>
   );
 }
+
+PaymentRow.propTypes = {
+  payment: PropTypes.object,
+  role: PropTypes.string,
+  onFlag: PropTypes.func,
+};

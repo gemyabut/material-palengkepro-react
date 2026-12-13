@@ -2,7 +2,12 @@ import React from "react";
 import Grid from "@mui/material/Grid";
 import PropTypes from "prop-types";
 import ComplexStatisticsCard from "examples/Cards/StatisticsCards/ComplexStatisticsCard";
-import { tenantsInBucket, tenantsLabel, pastDueShare } from "layouts/aging/utils/agingCards";
+import {
+  tenantsInBucket,
+  tenantsLabel,
+  pastDueShare,
+  PAST_DUE_CURRENT_LABEL,
+} from "layouts/aging/utils/agingCards";
 
 const peso = (v) =>
   `₱${Number(v ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}`;
@@ -13,9 +18,6 @@ const BUCKET_CONFIG = [
   { key: "d61_90",   label: "61–90 Days",  icon: "warning",      color: "error"   },
   { key: "d90_plus", label: "90+ Days",    icon: "error",        color: "error"   },
 ];
-
-// BUG-168 (D168-4): with "Past due only" on, the first bucket holds only invoices already past due (1–30 days).
-const PAST_DUE_CURRENT_LABEL = "1–30 Days Past Due";
 
 export default function AgingKPICards({ byBucket, byTenant, pastDueOnly }) {
   if (!byBucket) return null;

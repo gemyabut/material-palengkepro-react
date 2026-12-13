@@ -19,6 +19,8 @@ export const DENOM_CONFIG = [
   { field: "coin_1", label: "₱1 coin", value: 1 },
   { field: "coin_025", label: "25¢ coin", value: 0.25 },
   { field: "coin_010", label: "10¢ coin", value: 0.1 },
+  { field: "coin_005", label: "5¢ coin", value: 0.05 },
+  { field: "coin_001", label: "1¢ coin", value: 0.01 },
 ];
 
 export function computeDenomTotal(fields) {

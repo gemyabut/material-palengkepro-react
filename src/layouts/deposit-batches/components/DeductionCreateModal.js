@@ -23,6 +23,7 @@ const EMPTY = {
   description: "",
   recipient_name: "",
   expense_category_id: "",
+  reason: "",
 };
 
 export default function DeductionCreateModal({ open, batchId, pendingCount, onClose, onCreated }) {
@@ -79,6 +80,8 @@ export default function DeductionCreateModal({ open, batchId, pendingCount, onCl
     if (!fields.description.trim()) e.description = "Description is required.";
     if (!fields.recipient_name.trim()) e.recipient_name = "Recipient name is required.";
     if (!fields.expense_category_id) e.expense_category_id = "Select an expense category.";
+    if (!file && !fields.reason.trim())
+      e.reason = "Either a receipt image or a reason is required.";
     return e;
   };
 
@@ -95,6 +98,7 @@ export default function DeductionCreateModal({ open, batchId, pendingCount, onCl
     fd.append("description", fields.description.trim());
     fd.append("recipient_name", fields.recipient_name.trim());
     fd.append("expense_category_id", fields.expense_category_id);
+    if (fields.reason.trim()) fd.append("reason", fields.reason.trim());
     if (file) fd.append("receipt_image", file);
     try {
       await createDeduction(batchId, fd);
@@ -213,6 +217,18 @@ export default function DeductionCreateModal({ open, batchId, pendingCount, onCl
             {file.name} ({(file.size / 1024).toFixed(1)} KB)
           </MDTypography>
         )}
+        <TextField
+          label="Reason (required if no receipt)"
+          fullWidth
+          multiline
+          rows={2}
+          sx={{ mt: 2 }}
+          value={fields.reason}
+          onChange={set("reason")}
+          disabled={submitting}
+          error={!!errors.reason}
+          helperText={errors.reason}
+        />
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose} disabled={submitting}>

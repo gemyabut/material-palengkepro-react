@@ -7,6 +7,7 @@ import Chip from "@mui/material/Chip";
 import CircularProgress from "@mui/material/CircularProgress";
 import PostAddIcon from "@mui/icons-material/PostAdd";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import VisibilityIcon from "@mui/icons-material/Visibility";
 import FormControl from "@mui/material/FormControl";
 import InputLabel from "@mui/material/InputLabel";
 import MenuItem from "@mui/material/MenuItem";
@@ -63,7 +64,15 @@ function rowStatusLabel(c) {
 // only ever sees Post Payments; Owner (executive) or staff sees whichever
 // the row's state calls for. Returns null (no button, chip-only) otherwise.
 function rowAction(c, role, isStaff) {
-  if (c.status === "POSTED" || c.status === "LOCKED") return null;
+  // W-39: a posted or locked count opens read only, to see its real applications.
+  if (c.status === "POSTED" || c.status === "LOCKED") {
+    return {
+      label: "View",
+      color: "secondary",
+      icon: <VisibilityIcon />,
+      route: (id) => `/cashier-intake/${id}`,
+    };
+  }
   if (c.cashier_verified) {
     return canPostPayments(role, isStaff)
       ? {

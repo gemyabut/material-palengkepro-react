@@ -297,6 +297,16 @@ export default function Dashboard() {
   const cashGrandTotal = cashPosition?.totals?.grand_total ?? 0;
   const cashInTransit = pocketTotal + pendingTotal;
   const goToCashPosition = () => navigate("/cash-position");
+  // W-38: the cashier's "Today's Collections" card line, one figure per tender
+  const tender = stats.kpis?.today?.collections?.by_tender || {};
+  const todayTenders = [
+    ["Cash", "cash"],
+    ["E-wallet", "e_wallet"],
+    ["Bank", "bank"],
+    ["Check", "check"],
+  ]
+    .map(([name, key]) => `${name} ${peso(tender[key])}`)
+    .join(" · ");
 
   // 3. Normal role-based dashboard UI
   return (
@@ -503,6 +513,36 @@ export default function Dashboard() {
           {/* Cashier — treasury operations: collections received + occupancy snapshot (BUG #23) */}
           {role === "cashier" && (
             <>
+              {/* W-38 (D217): today's figures, then End of Day still to do (click opens End of Day) */}
+              <Grid item xs={12} sm={6} md={4}>
+                <ComplexStatisticsCard
+                  color="info"
+                  icon={<Icon fontSize="large">today</Icon>}
+                  title="Today's Collections"
+                  count={peso(stats.kpis?.today?.collections?.total_payments)}
+                  percentage={{
+                    color: "text",
+                    amount: "",
+                    label: `${todayTenders} · ${stats.kpis?.today?.date ?? ""}`,
+                  }}
+                />
+              </Grid>
+              <Grid item xs={12} sm={6} md={4}>
+                <ClickableStatCard
+                  onClick={() => navigate("/eod-collection")}
+                  color="warning"
+                  icon={<Icon fontSize="large">pending_actions</Icon>}
+                  title="End of Day still to do"
+                  count={stats.kpis?.today?.end_of_day?.still_open ?? 0}
+                  percentage={{
+                    color: "text",
+                    amount: "",
+                    label: `${stats.kpis?.today?.end_of_day?.to_verify ?? 0} to verify · ${
+                      stats.kpis?.today?.end_of_day?.with_ar ?? 0
+                    } with A/R · ${stats.kpis?.today?.end_of_day?.no_count ?? 0} without a count`,
+                  }}
+                />
+              </Grid>
               <Grid item xs={12} sm={6} md={4}>
                 <ComplexStatisticsCard
                   color="primary"
@@ -581,7 +621,6 @@ export default function Dashboard() {
               </Button>
             </Grid>
           )}
-
         </Grid>
       )}
     </DashboardLayout>

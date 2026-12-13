@@ -1,11 +1,18 @@
 import React from "react";
+import PropTypes from "prop-types";
 import VerticalBarChart from "examples/Charts/BarCharts/VerticalBarChart";
+import { PAST_DUE_CURRENT_LABEL } from "layouts/aging/utils/agingCards";
 
-export default function AgingBarChart({ byBucket }) {
+export default function AgingBarChart({ byBucket, pastDueOnly }) {
   if (!byBucket) return null;
 
   const chart = {
-    labels: ["Current", "31–60 Days", "61–90 Days", "90+ Days"],
+    labels: [
+      pastDueOnly ? PAST_DUE_CURRENT_LABEL : "Current",
+      "31–60 Days",
+      "61–90 Days",
+      "90+ Days",
+    ],
     datasets: [
       {
         label: "Outstanding Balance (₱)",
@@ -30,3 +37,8 @@ export default function AgingBarChart({ byBucket }) {
     />
   );
 }
+
+AgingBarChart.propTypes = {
+  byBucket: PropTypes.object,
+  pastDueOnly: PropTypes.bool,
+};

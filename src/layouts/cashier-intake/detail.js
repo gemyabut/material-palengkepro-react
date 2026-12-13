@@ -48,6 +48,9 @@ export default function CashierIntakeDetailPage() {
 
   if (!canViewEodCounts(role)) return <Navigate to="/dashboard" replace />;
 
+  // W-39: a posted or locked count is read only. Every button depends on the role, so these get none.
+  const actionRole = ["POSTED", "LOCKED"].includes(intake?.status) ? "" : role;
+
   return (
     <DashboardLayout>
       <DashboardNavbar />
@@ -62,11 +65,11 @@ export default function CashierIntakeDetailPage() {
 
         {!loading && intake && (
           <>
-            <CashierIntakeHeader intake={intake} role={role} onVerified={setIntake} />
+            <CashierIntakeHeader intake={intake} role={actionRole} onVerified={setIntake} />
 
-            <PaymentList payments={intake.payments} role={role} onFlag={setFlagTarget} />
+            <PaymentList payments={intake.payments} role={actionRole} onFlag={setFlagTarget} />
 
-            <CashierIntakeSummary intake={intake} role={role} payments={intake.payments} />
+            <CashierIntakeSummary intake={intake} role={actionRole} payments={intake.payments} />
 
             <FlagDialog
               open={!!flagTarget}

@@ -95,7 +95,9 @@ export default function PostPaymentsPage() {
         {!loading && intake && (
           <>
             <MDBox mb={3}>
-              <MDTypography variant="h5">Post Payments</MDTypography>
+              <MDTypography variant="h5">
+                Post Payments {intake.intake_code || `#${intake.id}`}
+              </MDTypography>
               <MDTypography variant="body2" color="secondary">
                 {intake.collector_name} &middot; {intake.date} &middot; Total to post: {peso(totalToPost)}
               </MDTypography>
@@ -107,10 +109,13 @@ export default function PostPaymentsPage() {
                   <TableRow>
                     <TableCell />
                     <TableCell>Tenant</TableCell>
+                    <TableCell>Tenant ID</TableCell>
+                    <TableCell>Lease ID</TableCell>
                     <TableCell>Stall</TableCell>
                     <TableCell>Charge</TableCell>
                     <TableCell align="right">Total amount</TableCell>
                     <TableCell>Receipt#</TableCell>
+                    <TableCell>Applied to</TableCell>
                     <TableCell>Status</TableCell>
                     <TableCell>Action</TableCell>
                   </TableRow>

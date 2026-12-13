@@ -154,21 +154,23 @@ export default function TenantDashboard() {
             <Card>
               <CardContent>
                 <Typography variant="h6" gutterBottom>Last Payment</Typography>
-                <Stack direction="row" justifyContent="space-between">
-                  <Box>
-                    <Typography variant="body2" color="text.secondary">Date</Typography>
-                    <Typography fontWeight={600}>{data.last_payment.date}</Typography>
-                  </Box>
-                  <Box textAlign="right">
-                    <Typography variant="body2" color="text.secondary">Total amount</Typography>
-                    <Typography fontWeight={600} color="success.main">{peso(data.last_payment.amount)}</Typography>
-                  </Box>
-                </Stack>
-                {data.last_payment.receipt_number && (
-                  <Typography variant="caption" color="text.disabled" mt={0.5} display="block">
-                    Receipt: {data.last_payment.receipt_number}
+                <Box>
+                  <Typography variant="body2" color="text.secondary">
+                    Date
                   </Typography>
-                )}
+                  <Typography fontWeight={600}>{data.last_payment.date}</Typography>
+                </Box>
+                {/* W-37 (D210): one line for each payment made that day, no total */}
+                {(data.last_payment.payments || []).map((p, i) => (
+                  <Stack key={i} direction="row" justifyContent="space-between" mt={0.75}>
+                    <Typography variant="body2">
+                      Stall {p.stall_number || "—"} · Receipt {p.receipt_number || "—"}
+                    </Typography>
+                    <Typography fontWeight={600} color="success.main">
+                      {peso(p.amount)}
+                    </Typography>
+                  </Stack>
+                ))}
               </CardContent>
             </Card>
           )}
