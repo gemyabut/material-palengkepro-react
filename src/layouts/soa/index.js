@@ -10,8 +10,6 @@ import LinearProgress from "@mui/material/LinearProgress";
 import MenuItem from "@mui/material/MenuItem";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
-import Tooltip from "@mui/material/Tooltip";
-import Typography from "@mui/material/Typography";
 import Icon from "@mui/material/Icon";
 
 import DashboardLayout from "examples/LayoutContainers/DashboardLayout";
@@ -20,7 +18,7 @@ import MDBox from "components/MDBox";
 import MDTypography from "components/MDTypography";
 
 import { canViewSoa } from "utils/permissions";
-import { generateSOA, downloadSOAcsv, getTenantStalls, getStallStatement } from "api/soa";
+import { downloadStatementFile, getTenantStalls, getStallStatement } from "api/soa";
 import SoaTenantPicker from "./components/SoaTenantPicker";
 import SoaTable from "./components/SoaTable";
 import SoaStallStatement from "./components/SoaStallStatement";
@@ -46,8 +44,9 @@ function getUsername() {
   }
 }
 
-// The current month (YYYY-MM) is the default statement month
-const thisMonth = toLocalDateString().slice(0, 7);
+// Last month (YYYY-MM) is the default: the statement is sent on the 1st and covers the month before (D153-6)
+const now = new Date();
+const lastMonth = toLocalDateString(new Date(now.getFullYear(), now.getMonth() - 1, 1)).slice(0, 7);
 
 export default function SoaPage() {
   const role = getRole();
@@ -56,11 +55,11 @@ export default function SoaPage() {
   const [tenant, setTenant] = useState(null); // { tenant_id, full_name }
   const [stalls, setStalls] = useState([]);
   const [stallId, setStallId] = useState("");
-  const [month, setMonth] = useState(thisMonth);
+  const [month, setMonth] = useState(lastMonth);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [soa, setSoa] = useState(null);
-  const [csvLoading, setCsvLoading] = useState(false);
+  const [downloading, setDownloading] = useState(""); // "pdf" or "xlsx" while a file is being made
 
   const canGenerate = !!tenant && !!stallId && !!month;
 
@@ -85,7 +84,7 @@ export default function SoaPage() {
           setStalls(list);
           if (list.length === 1) {
             setStallId(list[0].stall_id);
-            if (autoShow.current) show(tenant.tenant_id, list[0].stall_id, thisMonth);
+            if (autoShow.current) show(tenant.tenant_id, list[0].stall_id, lastMonth);
           }
           autoShow.current = false;
         })
@@ -127,17 +126,16 @@ export default function SoaPage() {
     }
   }, [location.search]);
 
-  // The CSV is still the tenant's statement for the month, all stalls (until the new export is built)
-  async function handleDownloadCsv() {
+  // W-33 step 2: the PDF and the Excel file of the statement on the screen (its tenant, stall and month)
+  async function handleDownload(type) {
     if (!soa) return;
-    setCsvLoading(true);
+    setDownloading(type);
     try {
-      const run = await generateSOA(soa.tenant_id, soa.period_start, soa.period_end);
-      await downloadSOAcsv(run.id);
+      await downloadStatementFile(soa.tenant_id, soa.stall_id, soa.month, type);
     } catch (e) {
-      setError("CSV download failed.");
+      setError(e?.message || "The download failed.");
     } finally {
-      setCsvLoading(false);
+      setDownloading("");
     }
   }
 
@@ -229,7 +227,7 @@ export default function SoaPage() {
                       {soa.month}
                     </MDTypography>
                     <MDTypography variant="body2" color="secondary">
-                      Statement date: {soa.statement_date} &nbsp;|&nbsp; Previous balance as of{" "}
+                      Payments up to: {soa.statement_date} &nbsp;|&nbsp; Previous balance as of{" "}
                       {soa.cutoff}
                     </MDTypography>
                   </Box>
@@ -239,32 +237,24 @@ export default function SoaPage() {
                     <Button variant="outlined" startIcon={<Icon>print</Icon>} onClick={handlePrint}>
                       Print
                     </Button>
-                    <Tooltip title="Download the tenant's ledger lines as CSV">
-                      <span>
-                        <Button
-                          variant="outlined"
-                          startIcon={<Icon>download</Icon>}
-                          onClick={handleDownloadCsv}
-                          disabled={csvLoading}
-                        >
-                          CSV: whole tenant (all stalls)
-                        </Button>
-                      </span>
-                    </Tooltip>
-                    <Tooltip title="Unit 4 — coming soon">
-                      <span>
-                        <Button variant="outlined" disabled startIcon={<Icon>picture_as_pdf</Icon>}>
-                          PDF
-                        </Button>
-                      </span>
-                    </Tooltip>
+                    <Button
+                      variant="outlined"
+                      startIcon={<Icon>picture_as_pdf</Icon>}
+                      onClick={() => handleDownload("pdf")}
+                      disabled={!!downloading}
+                    >
+                      PDF
+                    </Button>
+                    <Button
+                      variant="outlined"
+                      startIcon={<Icon>table_view</Icon>}
+                      onClick={() => handleDownload("xlsx")}
+                      disabled={!!downloading}
+                    >
+                      Excel
+                    </Button>
                   </Stack>
                 </Stack>
-
-                <Typography variant="caption" display="block" mb={1} className="no-print">
-                  The CSV is the tenant&apos;s statement for all stalls, not this stall&apos;s
-                  statement.
-                </Typography>
 
                 <Divider sx={{ mb: 1 }} />
 
