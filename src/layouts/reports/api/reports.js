@@ -18,27 +18,6 @@ export const searchTenants = (q, market) =>
 export const getTenantInquiry = (tenant, market) =>
   apiClient.get("/finance/tenant-inquiry/", params(market, { tenant })).then((r) => r.data);
 
-export const generateSOA = (tenant, periodStart, periodEnd) =>
-  apiClient
-    .post("/finance/statements/generate/", {
-      tenant,
-      period_start: periodStart,
-      period_end: periodEnd,
-    })
-    .then((r) => r.data);
-
-export const downloadSOA = async (id) => {
-  const res = await apiClient.get(`/finance/statements/${id}/download/`, { responseType: "blob" });
-  const url = window.URL.createObjectURL(res.data);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `SOA_${id}.csv`;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  window.URL.revokeObjectURL(url);
-};
-
 export default {
   getAging,
   getCollections,
@@ -47,6 +26,4 @@ export default {
   getExpiration,
   searchTenants,
   getTenantInquiry,
-  generateSOA,
-  downloadSOA,
 };

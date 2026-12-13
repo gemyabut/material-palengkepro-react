@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { jwtDecode } from "jwt-decode";
 import {
   Card,
@@ -29,8 +30,6 @@ import {
   getDelinquent,
   getOccupancy,
   getExpiration,
-  generateSOA,
-  downloadSOA,
 } from "./api/reports";
 
 function getRole() {
@@ -77,22 +76,17 @@ export default function Reports() {
   const role = getRole();
   const allowed = canViewReports(role);
 
+  const navigate = useNavigate();
   const [tab, setTab] = useState(0);
   const [market, setMarket] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [data, setData] = useState(null);
 
-  // SOA form
-  const [soaTenant, setSoaTenant] = useState("");
-  const [soaStart, setSoaStart] = useState("2026-02-01");
-  const [soaEnd, setSoaEnd] = useState("2026-06-02");
-  const [soa, setSoa] = useState(null);
-
   const load = async (idx) => {
     setError(null);
     setData(null);
-    if (idx === 0) return; // SOA tab uses its own form
+    if (idx === 0) return; // the SOA tab only points to the Statement of Account screen
     setLoading(true);
     try {
       const m = market.trim() || undefined;
@@ -115,23 +109,6 @@ export default function Reports() {
   const onTab = (_e, v) => {
     setTab(v);
     load(v);
-  };
-
-  const runSoa = async () => {
-    setError(null);
-    setSoa(null);
-    if (!soaTenant.trim()) {
-      setError("Enter a tenant id.");
-      return;
-    }
-    setLoading(true);
-    try {
-      setSoa(await generateSOA(soaTenant.trim(), soaStart, soaEnd));
-    } catch (e) {
-      setError(e?.response?.data?.error || e.message || "Failed to generate SOA.");
-    } finally {
-      setLoading(false);
-    }
   };
 
   return (
@@ -175,58 +152,15 @@ export default function Reports() {
                 </Alert>
               )}
 
-              {/* SOA */}
+              {/* SOA: statements are on the Statement of Account screen (D153-3) */}
               {tab === 0 && (
                 <MDBox>
-                  <Stack direction={{ xs: "column", sm: "row" }} spacing={2} mb={2}>
-                    <TextField
-                      size="small"
-                      label="Tenant ID"
-                      value={soaTenant}
-                      onChange={(e) => setSoaTenant(e.target.value)}
-                    />
-                    <TextField
-                      size="small"
-                      label="Period start"
-                      value={soaStart}
-                      onChange={(e) => setSoaStart(e.target.value)}
-                    />
-                    <TextField
-                      size="small"
-                      label="Period end"
-                      value={soaEnd}
-                      onChange={(e) => setSoaEnd(e.target.value)}
-                    />
-                    <Button variant="contained" color="success" onClick={runSoa}>
-                      Generate
-                    </Button>
-                  </Stack>
-                  <MDTypography variant="caption" color="text">
-                    SOA excludes the annual rights fee.
+                  <MDTypography variant="body2" mb={2}>
+                    Statements are on the Statement of Account screen.
                   </MDTypography>
-                  {soa && (
-                    <MDBox mt={2}>
-                      <Stack direction="row" spacing={2} alignItems="center" mb={1}>
-                        <MDTypography variant="h6">
-                          {soa.tenant_name} — {soa.period_label}
-                        </MDTypography>
-                        <Button variant="outlined" onClick={() => downloadSOA(soa.id)}>
-                          Download CSV
-                        </Button>
-                      </Stack>
-                      <MDTypography variant="button" color="text" display="block" mb={1}>
-                        Opening {peso(soa.opening_balance)} · Closing {peso(soa.closing_balance)}
-                      </MDTypography>
-                      <SimpleTable
-                        columns={[
-                          { key: "entry_date", label: "Date" },
-                          { key: "description", label: "Description" },
-                          { key: "amount", label: "Amount", align: "right", render: (r) => peso(r.amount) },
-                        ]}
-                        rows={soa.lines || []}
-                      />
-                    </MDBox>
-                  )}
+                  <Button variant="contained" color="success" onClick={() => navigate("/soa")}>
+                    Open Statement of Account
+                  </Button>
                 </MDBox>
               )}
 

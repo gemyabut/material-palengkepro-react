@@ -9,6 +9,7 @@ global.IS_REACT_ACT_ENVIRONMENT = true;
 
 const mockCalls = [];
 let mockStalls;
+let mockDownloadError;
 jest.mock("api/soa", () => ({
   searchTenants: () => Promise.resolve([]),
   getTenantStalls: (tenant) => {
@@ -19,13 +20,9 @@ jest.mock("api/soa", () => ({
     mockCalls.push(["statement", tenant, stall, month]);
     return Promise.resolve(mockStatement(month));
   },
-  generateSOA: (tenant, start, end) => {
-    mockCalls.push(["generate", tenant, start, end]);
-    return Promise.resolve({ id: 77 });
-  },
-  downloadSOAcsv: (id) => {
-    mockCalls.push(["csv", id]);
-    return Promise.resolve();
+  downloadStatementFile: (tenant, stall, month, type) => {
+    mockCalls.push(["file", tenant, stall, month, type]);
+    return mockDownloadError ? Promise.reject(mockDownloadError) : Promise.resolve();
   },
 }));
 jest.mock("jwt-decode", () => ({
@@ -68,6 +65,7 @@ function mockStatement(month) {
     tenant_id: 5,
     tenant_code: "TEN-0005",
     tenant_name: "Ana Reyes",
+    stall_id: 9,
     stall_number: "WD-A-012",
     month,
     period_start: "2026-04-01",
@@ -127,6 +125,7 @@ async function showStatement() {
 beforeEach(() => {
   mockCalls.length = 0;
   mockStalls = [{ stall_id: 9, stall_number: "WD-A-012" }];
+  mockDownloadError = null;
 });
 
 afterEach(() => {
@@ -167,18 +166,21 @@ test("with several stalls none is chosen for the operator", async () => {
   expect(mockCalls.filter((c) => c[0] === "statement")).toHaveLength(0);
 });
 
-test("the CSV button and line say it is the whole tenant's, and it downloads the tenant's statement", async () => {
+test("PDF and Excel download the statement on the screen", async () => {
   const host = await showStatement();
-  const csv = button(host, "CSV: whole tenant (all stalls)");
-  expect(csv).toBeTruthy();
-  expect(host.textContent).toContain(
-    "The CSV is the tenant's statement for all stalls, not this stall's statement."
-  );
+  expect(host.textContent).not.toContain("CSV");
   mockCalls.length = 0;
-  await click(csv);
+  await click(button(host, "PDF"));
+  await click(button(host, "Excel"));
   expect(mockCalls).toEqual([
-    ["generate", 5, "2026-04-01", "2026-04-30"],
-    ["csv", 77],
+    ["file", 5, 9, "2026-04", "pdf"],
+    ["file", 5, 9, "2026-04", "xlsx"],
   ]);
-  expect(button(host, "PDF").disabled).toBe(true);
+});
+
+test("a download error shows the server's own message", async () => {
+  mockDownloadError = new Error("The Billing Statement isn't set up for this market yet.");
+  const host = await showStatement();
+  await click(button(host, "PDF"));
+  expect(host.textContent).toContain("The Billing Statement isn't set up for this market yet.");
 });

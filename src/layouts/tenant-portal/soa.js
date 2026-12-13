@@ -189,6 +189,9 @@ export default function TenantSOA() {
             </span>
           </Tooltip>
         </Stack>
+        <Typography variant="caption" color="text.secondary" sx={{ mt: "-16px !important" }}>
+          The PDF is your Billing Statement for the last finished month up to Period End.
+        </Typography>
 
         {/* Period selector */}
         <Card>
