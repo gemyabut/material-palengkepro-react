@@ -41,6 +41,22 @@ export async function inspectWorkbook(file, marketCode) {
   return data;
 }
 
+// BUG-151 Part 1: post the DRAFT payments already uploaded for a market, inside its historical window.
+// previewHistoricalPosting posts nothing; confirmHistoricalPosting posts and writes one audit entry.
+export async function previewHistoricalPosting(marketCode) {
+  const { data } = await apiClient.post("/csv-import/historical/preview/", {
+    market_code: marketCode,
+  });
+  return data;
+}
+
+export async function confirmHistoricalPosting(marketCode) {
+  const { data } = await apiClient.post("/csv-import/historical/confirm/", {
+    market_code: marketCode,
+  });
+  return data;
+}
+
 // BUG-162 (D162-4): the Cancel Upload button. Saves nothing; the server writes one audit entry with the file name,
 // market and the review screen's per-sheet summary (only those fields are sent).
 export async function cancelUpload({ fileName, marketCode, sheets } = {}) {
@@ -64,7 +80,7 @@ export async function cancelUpload({ fileName, marketCode, sheets } = {}) {
 // (MDU-014) must be the SAME one sent to inspectWorkbook for this file.
 export async function commitWorkbook(
   file,
-  { perSheetActions, saveMode = "commit", approverId, attachment, marketCode } = {}
+  { perSheetActions, saveMode = "commit", approverId, attachment, marketCode, postHistorical } = {}
 ) {
   const form = new FormData();
   form.append("file", file);
@@ -79,6 +95,8 @@ export async function commitWorkbook(
   if (saveMode) form.append("save_mode", saveMode);
   if (approverId) form.append("approver_id", approverId);
   if (attachment) form.append("attachment", attachment);
+  // BUG-151 Part 1: "Historical collections — post on save" (All or nothing only; the server checks the role)
+  if (postHistorical) form.append("post_historical", "1");
   const { data } = await apiClient.post("/imports/workbook/", form, {
     headers: { "Content-Type": "multipart/form-data" },
   });
