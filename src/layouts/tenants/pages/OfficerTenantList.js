@@ -1,7 +1,18 @@
 // src/layouts/tenants/pages/OfficerTenantList.js
 
 import React, { useState, useEffect } from "react";
-import { Stack, Box, Button, Paper, Typography } from "@mui/material";
+import {
+  Stack,
+  Box,
+  Button,
+  Paper,
+  Typography,
+  Pagination,
+  MenuItem,
+  Select,
+  FormControl,
+  InputLabel,
+} from "@mui/material";
 import { toast } from "react-toastify";
 import { useNavigate } from "react-router-dom";
 
@@ -40,17 +51,24 @@ export default function OfficerTenantList() {
   const [commError, setCommError] = useState(null);
   const [search, setSearch] = useState("");
   const [ordering, setOrdering] = useState("full_name");
+  // W-54 (MDU-002, D67-2): pages like All Tenants (same page switcher), not just the first 20.
+  const [page, setPage] = useState(1);
+  const [rowsPerPage, setRowsPerPage] = useState(20);
+  const [totalCount, setTotalCount] = useState(0);
 
   useEffect(() => {
     // BUG-172: a newer search makes this effect's cleanup run, so a slower reply to the
     // older search can't replace the newer results or clear the newer loading flag.
     let stale = false;
     setLoading(true);
-    const params = { assigned_to: user?.id, ordering };
+    const params = { assigned_to: user?.id, ordering, page, page_size: rowsPerPage };
     if (search) params.search = search;
     getTenants(params)
       .then((data) => {
-        if (!stale) setTenants(data.results || data);
+        if (stale) return;
+        const rows = data.results || data;
+        setTenants(rows);
+        setTotalCount(data.count ?? rows.length);
       })
       .catch((err) => {
         if (!stale) debugLog("Officer fetch tenants error:", err);
@@ -61,7 +79,7 @@ export default function OfficerTenantList() {
     return () => {
       stale = true;
     };
-  }, [user?.id, search, ordering]);
+  }, [user?.id, search, ordering, page, rowsPerPage]);
 
   const handleAdd = () => {
     setEditTenant(null);
@@ -199,10 +217,41 @@ export default function OfficerTenantList() {
           onReactivate={setReactivateTarget}
           showCheckbox={allowBulk}
           search={search}
-          onSearchChange={(val) => setSearch(val)}
+          onSearchChange={(val) => {
+            setPage(1);
+            setSearch(val);
+          }}
           ordering={ordering}
-          onOrderingChange={(val) => setOrdering(val)}
+          onOrderingChange={(val) => {
+            setPage(1);
+            setOrdering(val);
+          }}
         />
+        <Stack direction="row" justifyContent="space-between" alignItems="center" p={2}>
+          <FormControl sx={{ minWidth: 120 }} size="small">
+            <InputLabel>Rows per page</InputLabel>
+            <Select
+              value={rowsPerPage}
+              label="Rows per page"
+              onChange={(e) => {
+                setPage(1);
+                setRowsPerPage(parseInt(e.target.value, 10));
+              }}
+            >
+              {[20, 50, 100].map((val) => (
+                <MenuItem key={val} value={val}>
+                  {val}
+                </MenuItem>
+              ))}
+            </Select>
+          </FormControl>
+          <Pagination
+            count={Math.ceil(totalCount / rowsPerPage)}
+            page={page}
+            onChange={(e, val) => setPage(val)}
+            color="primary"
+          />
+        </Stack>
       </Paper>
 
       <TenantForm

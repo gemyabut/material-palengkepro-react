@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import PropTypes from "prop-types";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
@@ -106,12 +107,21 @@ function RejectDialog({ deductionId, onClose, onDone }) {
   );
 }
 
-export default function DeductionList({ deductions, batchId, role, onOpenCreate, onRefresh }) {
+export default function DeductionList({
+  deductions,
+  batchId,
+  batchStatus,
+  role,
+  onOpenCreate,
+  onRefresh,
+}) {
   const [busy, setBusy] = useState(null);
   const [rejectingId, setRejectingId] = useState(null);
   const [error, setError] = useState(null);
 
-  const canCreate = canCreateDeduction(role);
+  // W-58 (D252, BUG-252): Add Deduction only while the batch is OPEN. The server also refuses an
+  // Approve on a batch that isn't OPEN; its message shows in the error line below.
+  const canCreate = canCreateDeduction(role) && batchStatus === "OPEN";
   const canApprove = canApproveDeduction(role);
 
   const summary = deductions || {};
@@ -309,3 +319,12 @@ export default function DeductionList({ deductions, batchId, role, onOpenCreate,
     </MDBox>
   );
 }
+
+DeductionList.propTypes = {
+  deductions: PropTypes.object,
+  batchId: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
+  batchStatus: PropTypes.string,
+  role: PropTypes.string,
+  onOpenCreate: PropTypes.func,
+  onRefresh: PropTypes.func,
+};
