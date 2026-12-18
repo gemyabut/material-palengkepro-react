@@ -32,6 +32,7 @@ const STATS = {
         by_tender: { cash: "500", e_wallet: "50", bank: "25", check: "300" },
       },
       end_of_day: { still_open: 5, to_verify: 3, with_ar: 2, no_count: 1 },
+      year: { total_payments: "123456.50", period: { start: "2026-01-01", end: "2026-12-12" } },
     },
   },
   occupancy_by_section: [],
@@ -94,6 +95,14 @@ describe("cashier dashboard", () => {
     const text = (await show("cashier")).textContent;
     expect(text).toContain("Collections (MTD)");
     expect(text).toContain("Occupied Stalls");
+  });
+
+  it("W-57 (D217-3): shows Collections this year with its dates", async () => {
+    // R
+    const text = (await show("cashier")).textContent;
+    expect(text).toContain("Collections this year");
+    expect(text).toContain("₱123,456.50");
+    expect(text).toContain("2026-01-01 to 2026-12-12");
   });
 
   it("an administrator sees neither new card", async () => {

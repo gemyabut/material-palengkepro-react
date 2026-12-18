@@ -552,6 +552,22 @@ export default function Dashboard() {
                   percentage={{ color: "success", amount: "", label: "" }}
                 />
               </Grid>
+              {/* W-57 (D217-3): January 1 to today, same markets */}
+              <Grid item xs={12} sm={6} md={4}>
+                <ComplexStatisticsCard
+                  color="primary"
+                  icon={<Icon fontSize="large">calendar_month</Icon>}
+                  title="Collections this year"
+                  count={peso(stats.kpis?.today?.year?.total_payments)}
+                  percentage={{
+                    color: "text",
+                    amount: "",
+                    label: `${stats.kpis?.today?.year?.period?.start ?? ""} to ${
+                      stats.kpis?.today?.year?.period?.end ?? ""
+                    }`,
+                  }}
+                />
+              </Grid>
               <Grid item xs={12} sm={6} md={4}>
                 <ComplexStatisticsCard
                   color="success"

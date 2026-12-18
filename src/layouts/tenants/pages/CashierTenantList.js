@@ -1,14 +1,24 @@
 // src/layouts/tenants/pages/CashierTenantList.js
 
 import React, { useState, useEffect } from "react";
-import { Typography, Box } from "@mui/material";
+import {
+  Typography,
+  Box,
+  Stack,
+  Pagination,
+  MenuItem,
+  Select,
+  FormControl,
+  InputLabel,
+} from "@mui/material";
 import { useNavigate } from "react-router-dom";
 
 import TenantTable from "../components/TenantTable";
 import BulkActionBar from "../components/BulkActionBar";
 import CommunicationDialog from "../components/CommunicationDialog";
 
-import { getTenants, sendBulkSMS, sendBulkEmail } from "../api/tenants";
+import { sendBulkSMS, sendBulkEmail } from "../api/tenants";
+import useTenants from "../hooks/useTenants";
 import { debugLog } from "../utils/debug";
 import { useAuth } from "../../../context/AuthContext";
 import { canBulk } from "../../leases/utils/roleUtils"; // cashier => false
@@ -17,27 +27,32 @@ export default function CashierTenantList() {
   const { userProfile: user } = useAuth();
   const navigate = useNavigate();
 
-  const [tenants, setTenants] = useState([]);
-  const [loading, setLoading] = useState(true);
+  // W-54 (MDU-002, D67-2): pages like All Tenants (same hook and page switcher), not just the first 20.
+  const {
+    tenants,
+    totalCount,
+    loading,
+    error,
+    page,
+    rowsPerPage,
+    search,
+    ordering,
+    setPage,
+    setRowsPerPage,
+    setSearch,
+    setOrdering,
+  } = useTenants();
   const [selectedIds, setSelectedIds] = useState([]);
 
   const [commOpen, setCommOpen] = useState(false);
   const [commLoading, setCommLoading] = useState(false);
   const [commError, setCommError] = useState(null);
-  const [search, setSearch] = useState("");
-  const [ordering, setOrdering] = useState("full_name");
 
   const allowBulk = canBulk(user);
 
   useEffect(() => {
-    setLoading(true);
-    const params = { payment_status: "any", ordering };
-    if (search) params.search = search;
-    getTenants(params)
-      .then((data) => setTenants(data.results || data))
-      .catch((err) => debugLog("Cashier fetch tenants error:", err))
-      .finally(() => setLoading(false));
-  }, [search, ordering]);
+    if (error) debugLog("Cashier fetch tenants error:", error);
+  }, [error]);
 
   const handleView = (id) => navigate(`/tenants/${id}`);
 
@@ -106,6 +121,31 @@ export default function CashierTenantList() {
         ordering={ordering}
         onOrderingChange={(val) => setOrdering(val)}
       />
+      <Stack direction="row" justifyContent="space-between" alignItems="center" p={2}>
+        <FormControl sx={{ minWidth: 120 }} size="small">
+          <InputLabel>Rows per page</InputLabel>
+          <Select
+            value={rowsPerPage}
+            label="Rows per page"
+            onChange={(e) => {
+              setPage(1);
+              setRowsPerPage(parseInt(e.target.value, 10));
+            }}
+          >
+            {[20, 50, 100].map((val) => (
+              <MenuItem key={val} value={val}>
+                {val}
+              </MenuItem>
+            ))}
+          </Select>
+        </FormControl>
+        <Pagination
+          count={Math.ceil(totalCount / rowsPerPage)}
+          page={page}
+          onChange={(e, val) => setPage(val)}
+          color="primary"
+        />
+      </Stack>
 
       <CommunicationDialog
         open={commOpen}

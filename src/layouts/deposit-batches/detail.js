@@ -459,6 +459,7 @@ export default function DepositBatchDetailPage() {
         <DeductionList
           deductions={batch?.deductions}
           batchId={id}
+          batchStatus={batch?.status}
           role={role}
           onOpenCreate={() => setDeductionOpen(true)}
           onRefresh={load}

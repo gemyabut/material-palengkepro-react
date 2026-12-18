@@ -1034,13 +1034,16 @@ export default function TenantDetail({ tenant, user, onEdit, onRequestUpdate, sh
 }
 
 // ── LeaseTable sub-component ──────────────────────────────────────────────────
+// W-56 (MDU-040, D159-2): Lease ID and Stall ID columns, so tenants with the same name can be told apart.
 function LeaseTable({ leases, showTerminated }) {
   return (
     <Table size="small">
       <TableHead>
         <TableRow>
           {[
+            "Lease ID",
             "Stall #",
+            "Stall ID",
             "Zone",
             "Type",
             "Start – End",
@@ -1057,7 +1060,9 @@ function LeaseTable({ leases, showTerminated }) {
       <TableBody>
         {leases.map((l) => (
           <TableRow key={l.id}>
+            <TableCell sx={{ whiteSpace: "nowrap" }}>{l.lease_code || "—"}</TableCell>
             <TableCell>{l.stall?.stall_number || "—"}</TableCell>
+            <TableCell sx={{ whiteSpace: "nowrap" }}>{l.stall?.stall_code || "—"}</TableCell>
             <TableCell>{l.stall?.zone || "—"}</TableCell>
             <TableCell>{l.lease_type}</TableCell>
             <TableCell sx={{ whiteSpace: "nowrap" }}>
