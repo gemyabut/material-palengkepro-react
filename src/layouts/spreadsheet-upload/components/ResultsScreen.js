@@ -8,6 +8,7 @@ import MDBox from "components/MDBox";
 import MDTypography from "components/MDTypography";
 import { downloadResultsWorkbook } from "api/csvImport";
 import { SHEET_DOMAIN_LABELS } from "./ReviewScreen";
+import { RejectedRowsTable, statusText } from "./ImportJobDetails";
 
 function ResultsScreen({ result, sourceWasXlsx, onTryAgain, onUploadAnother, onViewHistory }) {
   if (!result) return null;
@@ -21,6 +22,15 @@ function ResultsScreen({ result, sourceWasXlsx, onTryAgain, onUploadAnother, onV
   // (and therefore only ever generates a results workbook) for .xlsx uploads;
   // CSV uploads always 404 on the download endpoint (Unit 51 Stage E).
   const canDownload = Boolean(result.job_id) && sourceWasXlsx;
+  // BUG-258 (D258): the reasons of the rejected rows. A result without the new fields (an older backend) shows
+  // what it showed before.
+  const rejectedRows = Array.isArray(result.rejected_rows) ? result.rejected_rows : [];
+  const rowsRejected = Number(result.rows_rejected) || 0;
+  const stoppedText = statusText({
+    status: "ABORTED",
+    abort_reason: result.abort_reason,
+    save_mode: (result.sheets || []).find((s) => s.save_mode)?.save_mode,
+  });
 
   const handleDownload = async () => {
     try {
@@ -36,7 +46,10 @@ function ResultsScreen({ result, sourceWasXlsx, onTryAgain, onUploadAnother, onV
       <Alert severity={aborted ? "error" : "success"} sx={{ mb: 2 }}>
         {aborted ? (
           <>
-            <strong>Import aborted.</strong> {result.abort_reason || "No rows were committed."}
+            <strong>Import aborted.</strong>{" "}
+            {rejectedRows.length > 0
+              ? stoppedText
+              : result.abort_reason || "No rows were committed."}
           </>
         ) : (
           <>
@@ -52,6 +65,20 @@ function ResultsScreen({ result, sourceWasXlsx, onTryAgain, onUploadAnother, onV
         <MDTypography variant="caption" color="text" display="block" mb={2}>
           Job ID: {result.job_id}
         </MDTypography>
+      )}
+
+      {rejectedRows.length > 0 && (
+        <MDBox mb={2}>
+          <MDTypography variant="body2" fontWeight="bold" gutterBottom>
+            {rowsRejected === 1 ? "1 row was rejected." : `${rowsRejected} rows were rejected.`}
+          </MDTypography>
+          <RejectedRowsTable rows={rejectedRows} />
+          {result.reasons_cut === true && (
+            <MDTypography variant="caption" color="text" display="block" mt={1}>
+              Only the first 50 reasons are listed; a row can have more than one.
+            </MDTypography>
+          )}
+        </MDBox>
       )}
 
       {sheets.length > 0 && (
