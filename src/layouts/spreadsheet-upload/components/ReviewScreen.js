@@ -339,7 +339,15 @@ function SheetCard({ sheet, action, onActionChange, attachment, onAttachmentChan
                   <TableRow key={i}>
                     <TableCell>{e.row ?? "—"}</TableCell>
                     <TableCell>{e.field}</TableCell>
-                    <TableCell>{e.message}</TableCell>
+                    <TableCell>
+                      {e.save_message ? (
+                        <>
+                          <strong>With Upsert:</strong> {e.save_message}
+                        </>
+                      ) : (
+                        e.message
+                      )}
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -386,6 +394,11 @@ function ReviewScreen({
       <Alert severity="info" sx={{ mb: 2 }}>
         <strong>Validation only — nothing saved yet.</strong> Review each sheet below, choose an
         action per sheet, then configure how to save.
+        <br />
+        Checked as &quot;Upsert&quot;. &quot;Valid&quot; means the check found no problem. Save
+        checks every row again and can still refuse one. A reason that starts with &quot;With
+        Upsert:&quot; is for that action only: &quot;Create&quot; refuses a record that already
+        exists, with its own reason; &quot;Skip existing&quot; may skip the row.
       </Alert>
 
       <FileDetails

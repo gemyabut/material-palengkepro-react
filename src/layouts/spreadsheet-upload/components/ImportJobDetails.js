@@ -76,6 +76,32 @@ function Field({ label, children }) {
 }
 Field.propTypes = { label: PropTypes.string.isRequired, children: PropTypes.node };
 
+// BUG-258: the table of rejected rows (row, field, reason), also used by the result after Save.
+export function RejectedRowsTable({ rows }) {
+  return (
+    <Table size="small">
+      <TableHead>
+        <TableRow>
+          <TableCell>Row</TableCell>
+          <TableCell>Field</TableCell>
+          <TableCell>Reason</TableCell>
+        </TableRow>
+      </TableHead>
+      <TableBody>
+        {rows.map((r, i) => (
+          // eslint-disable-next-line react/no-array-index-key
+          <TableRow key={`${r.row}-${i}`}>
+            <TableCell>{r.row ?? "—"}</TableCell>
+            <TableCell>{r.field || "—"}</TableCell>
+            <TableCell>{r.message}</TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  );
+}
+RejectedRowsTable.propTypes = { rows: PropTypes.arrayOf(PropTypes.object).isRequired }; // eslint-disable-line react/forbid-prop-types
+
 function ImportJobDetails({ jobId, onClose }) {
   const [job, setJob] = useState(null);
   const [error, setError] = useState(null);
@@ -137,25 +163,7 @@ function ImportJobDetails({ jobId, onClose }) {
                 No rejected rows.
               </MDTypography>
             ) : (
-              <Table size="small">
-                <TableHead>
-                  <TableRow>
-                    <TableCell>Row</TableCell>
-                    <TableCell>Field</TableCell>
-                    <TableCell>Reason</TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {rejected.map((r, i) => (
-                    // eslint-disable-next-line react/no-array-index-key
-                    <TableRow key={`${r.row}-${i}`}>
-                      <TableCell>{r.row ?? "—"}</TableCell>
-                      <TableCell>{r.field || "—"}</TableCell>
-                      <TableCell>{r.message}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+              <RejectedRowsTable rows={rejected} />
             )}
             {job.rejected_rows_cut && (
               <MDTypography variant="caption" color="text" display="block" mt={1}>
