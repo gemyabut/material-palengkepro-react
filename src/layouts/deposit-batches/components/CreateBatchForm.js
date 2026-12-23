@@ -21,6 +21,10 @@ import { getUnbatchedDCs } from "api/remittanceBatches";
 const peso = (v) =>
   `₱${Number(v ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}`;
 
+// BUG-261 (D261-5): a sheet held by a voided batch with deposit evidence comes with a reason. No key (an older
+// backend) or a blank reason = free, as before.
+const isBlocked = (dc) => typeof dc.blocked_reason === "string" && dc.blocked_reason.trim() !== "";
+
 export default function CreateBatchForm({ marketCode, destinationType, canOverride, onSubmit, submitting }) {
   const today = toLocalDateString();
 
@@ -50,7 +54,10 @@ export default function CreateBatchForm({ marketCode, destinationType, canOverri
   const isLGU = localDest === "LGU_TREASURY";
   const isOverride = localDest !== (destinationType || "BANK");
 
+  const freeDcs = useMemo(() => dcs.filter((d) => !isBlocked(d)), [dcs]);
+
   const toggle = (id) => {
+    if (dcs.some((d) => d.id === id && isBlocked(d))) return;
     setSelected((prev) => {
       const next = new Set(prev);
       next.has(id) ? next.delete(id) : next.add(id);
@@ -59,12 +66,15 @@ export default function CreateBatchForm({ marketCode, destinationType, canOverri
   };
 
   const toggleAll = () => {
-    setSelected(selected.size === dcs.length ? new Set() : new Set(dcs.map((d) => d.id)));
+    setSelected(selected.size === freeDcs.length ? new Set() : new Set(freeDcs.map((d) => d.id)));
   };
 
   const runningTotal = useMemo(
-    () => dcs.filter((d) => selected.has(d.id)).reduce((sum, d) => sum + Number(d.total_amount || 0), 0),
-    [dcs, selected]
+    () =>
+      freeDcs
+        .filter((d) => selected.has(d.id))
+        .reduce((sum, d) => sum + Number(d.total_amount || 0), 0),
+    [freeDcs, selected]
   );
 
   const validate = () => {
@@ -196,14 +206,14 @@ export default function CreateBatchForm({ marketCode, destinationType, canOverri
       <Paper variant="outlined" sx={{ p: 2 }}>
         <MDBox display="flex" justifyContent="space-between" alignItems="center" mb={1}>
           <MDTypography variant="h6">
-            Unbatched Collections ({dcs.length} available)
+            Unbatched Collections ({freeDcs.length} available)
           </MDTypography>
-          {dcs.length > 0 && (
+          {freeDcs.length > 0 && (
             <FormControlLabel
               control={
                 <Checkbox
-                  checked={selected.size === dcs.length && dcs.length > 0}
-                  indeterminate={selected.size > 0 && selected.size < dcs.length}
+                  checked={selected.size === freeDcs.length && freeDcs.length > 0}
+                  indeterminate={selected.size > 0 && selected.size < freeDcs.length}
                   onChange={toggleAll}
                   size="small"
                 />
@@ -222,39 +232,57 @@ export default function CreateBatchForm({ marketCode, destinationType, canOverri
             No unbatched collections found for this market.
           </MDTypography>
         ) : (
-          dcs.map((dc) => (
-            <MDBox
-              key={dc.id}
-              display="flex"
-              alignItems="center"
-              justifyContent="space-between"
-              py={0.5}
-              sx={{ borderBottom: "1px solid", borderColor: "divider" }}
-            >
-              <FormControlLabel
-                control={
-                  <Checkbox
-                    checked={selected.has(dc.id)}
-                    onChange={() => toggle(dc.id)}
-                    size="small"
-                  />
-                }
-                label={
-                  <MDBox>
-                    <MDTypography variant="body2" fontWeight="medium">
-                      {dc.date}
-                    </MDTypography>
-                    <MDTypography variant="caption" color="secondary">
-                      {dc.collector_name}
-                    </MDTypography>
-                  </MDBox>
-                }
-              />
-              <MDTypography variant="body2" fontWeight="medium">
-                {peso(dc.total_amount)}
-              </MDTypography>
-            </MDBox>
-          ))
+          dcs.map((dc) => {
+            const blocked = isBlocked(dc);
+            return (
+              <MDBox
+                key={dc.id}
+                display="flex"
+                alignItems="center"
+                justifyContent="space-between"
+                py={0.5}
+                sx={{ borderBottom: "1px solid", borderColor: "divider" }}
+              >
+                <FormControlLabel
+                  disabled={blocked}
+                  control={
+                    <Checkbox
+                      checked={!blocked && selected.has(dc.id)}
+                      onChange={() => toggle(dc.id)}
+                      disabled={blocked}
+                      size="small"
+                    />
+                  }
+                  label={
+                    <MDBox>
+                      <MDTypography
+                        variant="body2"
+                        fontWeight="medium"
+                        opacity={blocked ? 0.55 : 1}
+                      >
+                        {dc.date}
+                      </MDTypography>
+                      <MDTypography
+                        variant="caption"
+                        color="secondary"
+                        opacity={blocked ? 0.55 : 1}
+                      >
+                        {dc.collector_name}
+                      </MDTypography>
+                      {blocked && (
+                        <MDTypography variant="caption" color="dark" display="block">
+                          {dc.blocked_reason}
+                        </MDTypography>
+                      )}
+                    </MDBox>
+                  }
+                />
+                <MDTypography variant="body2" fontWeight="medium" opacity={blocked ? 0.55 : 1}>
+                  {peso(dc.total_amount)}
+                </MDTypography>
+              </MDBox>
+            );
+          })
         )}
 
         {selected.size > 0 && (
