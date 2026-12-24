@@ -21,6 +21,13 @@ import AccountTypeSection from "./components/AccountTypeSection";
 import DeductionsTodayWidget from "./components/DeductionsTodayWidget";
 import CashStartNotice from "./components/CashStartNotice";
 import { toLocalDateString } from "utils/dates";
+import {
+  ACCOUNTABILITY_DISCLAIMER,
+  ACCOUNTABILITY_NAME,
+  ACCOUNTABILITY_NAME_COLLECTOR,
+  DATE_NOTE,
+  accountabilityTotal,
+} from "utils/cashAccountability";
 
 function getRole() {
   const t = localStorage.getItem("access_token") || sessionStorage.getItem("access_token");
@@ -107,7 +114,7 @@ export default function CashPositionDashboard() {
 
   const destinationType = data?.market?.destination_type ?? "BANK";
   const accountTypes = getAccountTypes(destinationType);
-  const totalCount = data ? accountTypes.reduce((n, t) => n + (data[t]?.length ?? 0), 0) : 0;
+  const accountability = accountabilityTotal(data);
 
   return (
     <DashboardLayout>
@@ -158,6 +165,7 @@ export default function CashPositionDashboard() {
             onChange={(e) => setDate(e.target.value)}
             size="small"
             InputLabelProps={{ shrink: true }}
+            helperText={DATE_NOTE}
             sx={{ width: 180 }}
           />
           <Button
@@ -197,14 +205,16 @@ export default function CashPositionDashboard() {
               <CardContent>
                 <Grid container alignItems="center" spacing={2}>
                   <Grid item xs>
-                    <MDTypography variant="h6">Total cash in market</MDTypography>
+                    <MDTypography variant="h6">
+                      {role === "collector" ? ACCOUNTABILITY_NAME_COLLECTOR : ACCOUNTABILITY_NAME}
+                    </MDTypography>
                     <MDTypography variant="caption" color="secondary">
-                      Across {totalCount} account{totalCount !== 1 ? "s" : ""}
+                      {ACCOUNTABILITY_DISCLAIMER}
                     </MDTypography>
                   </Grid>
                   <Grid item>
                     <MDTypography variant="h4" fontWeight="bold">
-                      {peso(data.totals?.grand_total ?? 0)}
+                      {accountability === null ? "—" : peso(accountability)}
                     </MDTypography>
                   </Grid>
                 </Grid>
