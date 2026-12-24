@@ -18,7 +18,12 @@ import MDBox from "components/MDBox";
 import MDTypography from "components/MDTypography";
 
 import { canViewSoa } from "utils/permissions";
-import { downloadStatementFile, getTenantStalls, getStallStatement } from "api/soa";
+import {
+  downloadStatementFile,
+  openStatementPdf,
+  getTenantStalls,
+  getStallStatement,
+} from "api/soa";
 import SoaTenantPicker from "./components/SoaTenantPicker";
 import SoaTable from "./components/SoaTable";
 import SoaStallStatement from "./components/SoaStallStatement";
@@ -59,7 +64,7 @@ export default function SoaPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [soa, setSoa] = useState(null);
-  const [downloading, setDownloading] = useState(""); // "pdf" or "xlsx" while a file is being made
+  const [downloading, setDownloading] = useState(""); // "pdf", "xlsx" or "print" while a file is being made
 
   const canGenerate = !!tenant && !!stallId && !!month;
 
@@ -139,8 +144,18 @@ export default function SoaPage() {
     }
   }
 
-  function handlePrint() {
-    window.print();
+  // W-69: Print opens the market's PDF of the statement on the screen in a new tab
+  async function handlePrint() {
+    if (!soa) return;
+    setError(null);
+    setDownloading("print");
+    try {
+      await openStatementPdf(soa.tenant_id, soa.stall_id, soa.month);
+    } catch (e) {
+      setError(e?.message || "The PDF could not be opened.");
+    } finally {
+      setDownloading("");
+    }
   }
 
   return (
@@ -234,7 +249,12 @@ export default function SoaPage() {
 
                   {/* Action buttons — hidden on print */}
                   <Stack direction="row" spacing={1} className="no-print">
-                    <Button variant="outlined" startIcon={<Icon>print</Icon>} onClick={handlePrint}>
+                    <Button
+                      variant="outlined"
+                      startIcon={<Icon>print</Icon>}
+                      onClick={handlePrint}
+                      disabled={!!downloading}
+                    >
                       Print
                     </Button>
                     <Button
