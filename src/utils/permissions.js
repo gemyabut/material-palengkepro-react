@@ -34,6 +34,7 @@ export const canViewPayments = (r) =>
     "cashier",
     "collector",
     "executive",
+    "finance_head", // W77-1: reads the page (server: within its market); no right to change, delete or post
   ]);
 
 // Unit 27 F3: Upload Center retired — canUpload/uploadableDomains removed.
