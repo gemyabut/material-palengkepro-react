@@ -23,8 +23,10 @@ export async function flagPayment(paymentId, { reason, note = "" }) {
   return data;
 }
 
-export async function unflagPayment(paymentId) {
-  const { data } = await apiClient.post(`${PAYMENT_BASE}/${paymentId}/unflag/`);
+// W-78: A/R's step "Checked, this payment is right". The reason is required by the server when the payment is
+// FLAGGED, optional when it is UNDER_REVIEW.
+export async function unflagPayment(paymentId, reason = "") {
+  const { data } = await apiClient.post(`${PAYMENT_BASE}/${paymentId}/unflag/`, { reason });
   return data;
 }
 

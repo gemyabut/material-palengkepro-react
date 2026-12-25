@@ -13,9 +13,9 @@ import DashboardLayout from "examples/LayoutContainers/DashboardLayout";
 import DashboardNavbar from "examples/Navbars/DashboardNavbar";
 import Footer from "examples/Footer";
 import PaymentStatusBadge from "components/PaymentStatusBadge";
-import { canViewPayments, canCorrectFlaggedPayment } from "utils/permissions";
+import { canViewPayments, canCorrectFlaggedPayment, canFlagPayment } from "utils/permissions";
 import { getPayment } from "api/payments";
-import { correctPayment } from "api/cashierIntakeReview";
+import { correctPayment, unflagPayment } from "api/cashierIntakeReview";
 
 const REASON_LABELS = {
   WRONG_TENANT: "Wrong Tenant",
@@ -23,6 +23,14 @@ const REASON_LABELS = {
   WRONG_AMOUNT: "Wrong Amount",
   FAKE_RECEIPT: "Suspected Fake Receipt",
   OTHER: "Other",
+};
+
+// The server's own text of a refusal (W-78: payments_not_cleared, a missing reason, a status that changed).
+const serverText = (e, fallback) => {
+  const d = e?.response?.data || {};
+  return (
+    d.reason?.[0] || d.non_field_errors?.[0] || d.status?.[0] || d.message || d.detail || fallback
+  );
 };
 
 const peso = (v) =>
@@ -53,6 +61,10 @@ export default function PaymentDetailPage() {
   const [submitting, setSubmitting] = useState(false);
   const [correctError, setCorrectError] = useState(null);
   const [correctSuccess, setCorrectSuccess] = useState(false);
+  const [checkReason, setCheckReason] = useState("");
+  const [checking, setChecking] = useState(false);
+  const [checkError, setCheckError] = useState(null);
+  const [checkSuccess, setCheckSuccess] = useState(false);
 
   const refetch = useCallback(() => {
     return getPayment(id)
@@ -75,19 +87,33 @@ export default function PaymentDetailPage() {
     if (leaseId.trim()) payload.lease_id = leaseId.trim();
     if (amount.trim()) payload.amount = amount.trim();
     try {
-      const updated = await correctPayment(id, payload);
-      setPayment(updated);
+      await correctPayment(id, payload);
+      // The short answer has no charge lines: load the payment again.
+      await refetch();
       setLeaseId("");
       setAmount("");
       setCorrectSuccess(true);
     } catch (e) {
-      setCorrectError(
-        e?.response?.data?.non_field_errors?.[0] ||
-          e?.response?.data?.detail ||
-          "Could not correct payment."
-      );
+      setCorrectError(serverText(e, "Could not correct payment."));
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  // W-78: A/R's step "Checked, this payment is right" (FLAGGED needs a reason; UNDER_REVIEW takes an optional one).
+  const handleChecked = async () => {
+    setChecking(true);
+    setCheckError(null);
+    setCheckSuccess(false);
+    try {
+      await unflagPayment(id, checkReason.trim());
+      await refetch();
+      setCheckReason("");
+      setCheckSuccess(true);
+    } catch (e) {
+      setCheckError(serverText(e, "Could not save this step."));
+    } finally {
+      setChecking(false);
     }
   };
 
@@ -141,6 +167,47 @@ export default function PaymentDetailPage() {
                     <MDTypography variant="body2">{peso(line.amount)}</MDTypography>
                   </MDBox>
                 ))}
+              </MDBox>
+            )}
+
+            {canFlagPayment(role) && ["FLAGGED", "UNDER_REVIEW"].includes(payment.status) && (
+              <MDBox mt={3}>
+                <Divider sx={{ mb: 2 }} />
+                <MDTypography variant="subtitle2" fontWeight="medium" mb={0.5}>
+                  Is this payment right?
+                </MDTypography>
+                <MDTypography variant="body2" color="secondary" mb={1.5}>
+                  Use this only when it is right as it is. A wrong amount, lease or split must be
+                  corrected.
+                </MDTypography>
+                <MDBox display="flex" gap={2} flexWrap="wrap" alignItems="flex-start">
+                  <TextField
+                    label="Reason"
+                    size="small"
+                    required={payment.status === "FLAGGED"}
+                    value={checkReason}
+                    onChange={(e) => setCheckReason(e.target.value)}
+                    inputProps={{ maxLength: 500 }}
+                  />
+                  <Button
+                    variant="contained"
+                    color="success"
+                    disabled={checking || (payment.status === "FLAGGED" && !checkReason.trim())}
+                    onClick={handleChecked}
+                  >
+                    {checking ? "Saving…" : "Checked, this payment is right"}
+                  </Button>
+                </MDBox>
+                {checkError && (
+                  <Alert severity="error" sx={{ mt: 1.5 }} icon={false}>
+                    {checkError}
+                  </Alert>
+                )}
+                {checkSuccess && (
+                  <Alert severity="success" sx={{ mt: 1.5 }} icon={false}>
+                    Saved. The payment is APPROVED.
+                  </Alert>
+                )}
               </MDBox>
             )}
 
