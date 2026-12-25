@@ -35,6 +35,12 @@ import MDBox from "components/MDBox";
 import MDTypography from "components/MDTypography";
 import { getCashPosition } from "api/cashPosition";
 import { getMarket } from "api/markets";
+import {
+  ACCOUNTABILITY_DISCLAIMER,
+  ACCOUNTABILITY_NAME,
+  accountabilityTotal,
+  cashAmount,
+} from "utils/cashAccountability";
 import useProfile from "layouts/profile/hooks/useProfile";
 import { authFetch, getAccessToken, getRefreshToken, hasSession } from "utils/session";
 import APPlaceholder from "./APPlaceholder";
@@ -47,14 +53,18 @@ const API_URL =
 const peso = (v) => `₱${Number(v ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}`;
 
 // Task #106 — cash-position summary cards. Mirrors cash-position/index.js's
-// getAccountTypes() bucket naming (destination_type-dependent pending/settled
-// keys) so bucket sums stay consistent with that page.
-function bucketTotal(accounts) {
-  return (accounts || []).reduce((sum, a) => sum + Number(a.balance || 0), 0);
-}
-
+// getAccountTypes() bucket naming (destination_type-dependent pending/settled keys).
 function pendingKey(destinationType) {
   return destinationType === "LGU_TREASURY" ? "LGU_TREASURY_PENDING" : "BANK_PENDING";
+}
+
+// W-67 (D-3 DASH): what a card from the cash answer shows. Three states, never a made-up ₱0.00:
+// loading ("…"), not loaded ("—": a failed request, no market, or an amount this card needs isn't usable),
+// loaded (the amount, a real zero too, with the card's normal label).
+function cashCard(status, amount, label) {
+  if (status === "loading") return { count: "…", label: "loading" };
+  if (status === "failed" || amount === null) return { count: "—", label: "not loaded" };
+  return { count: peso(amount), label };
 }
 
 // Wraps ComplexStatisticsCard (no onClick support of its own) with
@@ -211,19 +221,34 @@ export default function Dashboard() {
   // falls through to the "Unknown Role" branch below), so finance gets its
   // own explicit branch here rather than merging into "admin".
   const CASH_CARD_ROLES = ["admin", "market_manager", "executive", "finance_head"];
-  const { userProfile } = useProfile();
+  const { userProfile, loading: profileLoading } = useProfile();
   const [marketCode, setMarketCode] = useState("");
   const [cashPosition, setCashPosition] = useState(null);
+  const [cashStatus, setCashStatus] = useState("loading"); // loading | answered | failed
 
   useEffect(() => {
+    if (profileLoading) return;
     const id = userProfile?.primary_market ?? userProfile?.primary_market_id;
-    if (!id) return;
-    getMarket(id).then((m) => setMarketCode(m.code || "")).catch(() => {});
-  }, [userProfile]);
+    if (!id) {
+      setCashStatus("failed"); // no market, so no request will be sent
+      return;
+    }
+    getMarket(id)
+      .then((m) => {
+        if (m.code) setMarketCode(m.code);
+        else setCashStatus("failed");
+      })
+      .catch(() => setCashStatus("failed"));
+  }, [userProfile, profileLoading]);
 
   useEffect(() => {
     if (!marketCode || !CASH_CARD_ROLES.includes(role)) return;
-    getCashPosition(marketCode).then(setCashPosition).catch(() => {});
+    getCashPosition(marketCode)
+      .then((d) => {
+        setCashPosition(d);
+        setCashStatus("answered");
+      })
+      .catch(() => setCashStatus("failed"));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [marketCode, role]);
 
@@ -292,10 +317,21 @@ export default function Dashboard() {
   // Derived cash-position bucket totals (Task #106) — computed once here so
   // both role branches below can reuse them.
   const destinationType = cashPosition?.market?.destination_type ?? "BANK";
-  const pocketTotal = bucketTotal(cashPosition?.COLLECTOR_POCKET);
-  const pendingTotal = bucketTotal(cashPosition?.[pendingKey(destinationType)]);
-  const cashGrandTotal = cashPosition?.totals?.grand_total ?? 0;
-  const cashInTransit = pocketTotal + pendingTotal;
+  const totalCard = cashCard(
+    cashStatus,
+    accountabilityTotal(cashPosition),
+    ACCOUNTABILITY_DISCLAIMER
+  );
+  const pocketCard = cashCard(
+    cashStatus,
+    cashAmount(cashPosition, "COLLECTOR_POCKET"),
+    "not yet handed over"
+  );
+  const pendingCard = cashCard(
+    cashStatus,
+    cashAmount(cashPosition, pendingKey(destinationType)),
+    "pending deposits"
+  );
   const goToCashPosition = () => navigate("/cash-position");
   // W-38: the cashier's "Today's Collections" card line, one figure per tender
   const tender = stats.kpis?.today?.collections?.by_tender || {};
@@ -337,9 +373,9 @@ export default function Dashboard() {
                   onClick={goToCashPosition}
                   color="dark"
                   icon={<Icon fontSize="large">account_balance</Icon>}
-                  title="Grand Total Cash"
-                  count={peso(cashGrandTotal)}
-                  percentage={{ color: "dark", amount: "", label: "across all accounts" }}
+                  title={ACCOUNTABILITY_NAME}
+                  count={totalCard.count}
+                  percentage={{ color: "dark", amount: "", label: totalCard.label }}
                 />
               </Grid>
               <Grid item xs={12} md={6}>
@@ -348,8 +384,8 @@ export default function Dashboard() {
                   color="info"
                   icon={<Icon fontSize="large">account_balance_wallet</Icon>}
                   title="In Collector Pockets"
-                  count={peso(pocketTotal)}
-                  percentage={{ color: "info", amount: "", label: "not yet handed over" }}
+                  count={pocketCard.count}
+                  percentage={{ color: "info", amount: "", label: pocketCard.label }}
                 />
               </Grid>
 
@@ -432,9 +468,9 @@ export default function Dashboard() {
                   onClick={goToCashPosition}
                   color="dark"
                   icon={<Icon fontSize="large">account_balance</Icon>}
-                  title="Grand Total Cash"
-                  count={peso(cashGrandTotal)}
-                  percentage={{ color: "dark", amount: "", label: "across all accounts" }}
+                  title={ACCOUNTABILITY_NAME}
+                  count={totalCard.count}
+                  percentage={{ color: "dark", amount: "", label: totalCard.label }}
                 />
               </Grid>
               <Grid item xs={12} md={6}>
@@ -443,8 +479,8 @@ export default function Dashboard() {
                   color="warning"
                   icon={<Icon fontSize="large">sync_alt</Icon>}
                   title="Cash In Transit"
-                  count={peso(cashInTransit)}
-                  percentage={{ color: "warning", amount: "", label: "pockets + pending deposits" }}
+                  count={pendingCard.count}
+                  percentage={{ color: "warning", amount: "", label: pendingCard.label }}
                 />
               </Grid>
 
