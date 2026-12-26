@@ -1,5 +1,6 @@
 import { useState } from "react";
 import PropTypes from "prop-types";
+import { Link } from "react-router-dom";
 import TableRow from "@mui/material/TableRow";
 import TableCell from "@mui/material/TableCell";
 import IconButton from "@mui/material/IconButton";
@@ -11,13 +12,18 @@ import ExpandLessIcon from "@mui/icons-material/ExpandLess";
 import MDBox from "components/MDBox";
 import MDTypography from "components/MDTypography";
 import PaymentStatusBadge from "components/PaymentStatusBadge";
-import { canFlagPayment } from "utils/permissions";
+import { canFlagPayment, canViewPayments } from "utils/permissions";
 import AppliedToCell from "./AppliedToCell";
 
 const peso = (v) =>
   `₱${Number(v ?? 0).toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 const FLAGGABLE_STATUSES = ["DRAFT", "UNDER_REVIEW", "APPROVED"];
+
+const receiptLabel = (p) =>
+  (p.receipt_number || "").trim()
+    ? `${p.receipt_type}-${p.receipt_number}`
+    : p.payment_code || `#${p.id}`;
 
 // Unit 21.5 F1b-7 Page 3 — expandable payment row for the A/R Post Payments
 // page: tenant/stall/lease details + invoice application preview on expand.
@@ -41,7 +47,14 @@ export default function PostPaymentsRow({ payment, role, onFlag }) {
         <TableCell>{payment.payment_type}</TableCell>
         <TableCell align="right">{peso(payment.amount)}</TableCell>
         <TableCell>
-          {payment.receipt_type}-{payment.receipt_number || "—"}
+          {/* W-78: the receipt (or the code, when there is no number) opens the payment, for roles that may see it */}
+          {canViewPayments(role) ? (
+            <Link to={`/payments/${payment.id}`}>{receiptLabel(payment)}</Link>
+          ) : (
+            <>
+              {payment.receipt_type}-{payment.receipt_number || "—"}
+            </>
+          )}
         </TableCell>
         <TableCell>
           <AppliedToCell payment={payment} />
