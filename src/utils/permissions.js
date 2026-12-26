@@ -169,6 +169,12 @@ export const canGenerateInvoices = (r) =>
 export const canRetryUnappliedPayments = (r) => canGenerateInvoices(r);
 
 /**
+ * Use advances (W-86, MDU-066): money a tenant paid ahead pays the bills that came later.
+ * Mirrors IsAdvanceUser on the backend (finance/views.py): exactly these two roles; the staff flag adds nothing.
+ */
+export const canUseAdvances = (r) => has(r, ["finance_head", "accounts_receivable"]);
+
+/**
  * Settings — ChargeType + ExpenseCategory master data (DEC-044 / Unit 16).
  * Top Tier only: executive (Owner), finance_head (Finance Mgr), market_administrator.
  * Vocabulary debt: DEC-055 uses "Owner/Finance Manager" — actual DB codes are
