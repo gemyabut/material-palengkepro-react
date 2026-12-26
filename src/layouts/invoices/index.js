@@ -11,7 +11,8 @@ import InvoiceTable from "./components/InvoiceTable";
 import InvoiceFilters from "./components/InvoiceFilters";
 import GenerateInvoicesDialog from "./components/GenerateInvoicesDialog";
 import RetryUnappliedDialog from "./components/RetryUnappliedDialog";
-import { canViewInvoices, canGenerateInvoices } from "utils/permissions";
+import AdvancesDialog from "./components/AdvancesDialog";
+import { canViewInvoices, canGenerateInvoices, canUseAdvances } from "utils/permissions";
 
 const DEFAULT_LIMIT = 20;
 
@@ -22,6 +23,7 @@ function InvoicesPage() {
   const [snackbar, setSnackbar] = useState({ open: false, message: "" });
   const [generateDialogOpen, setGenerateDialogOpen] = useState(false);
   const [retryDialogOpen, setRetryDialogOpen] = useState(false);
+  const [advancesOpen, setAdvancesOpen] = useState(false);
 
   // All hooks above any early return
   const queryFilters = useMemo(() => {
@@ -75,6 +77,7 @@ function InvoicesPage() {
   const marketName = userProfile?.market?.name || "";
   const marketId = userProfile?.primary_market || null;
   const showGenerateBtn = canGenerateInvoices(userProfile.role);
+  const showAdvancesBtn = canUseAdvances(userProfile.role);
 
   const handleGenerateSuccess = () => {
     refresh();
@@ -85,6 +88,14 @@ function InvoicesPage() {
     setSnackbar({
       open: true,
       message: `Retry complete — ${result.applied ?? 0} payment(s) applied.`,
+    });
+  };
+
+  const handleAdvancesSuccess = (totals) => {
+    refresh();
+    setSnackbar({
+      open: true,
+      message: `${totals.tenants} tenants, \u20b1${totals.amount} used.`,
     });
   };
 
@@ -126,6 +137,27 @@ function InvoicesPage() {
                 💡 For Electricity, Water, and Others charges, use the Monthly Invoice Upload
                 template via the Spreadsheet Upload page.
               </MDTypography>
+            </CardContent>
+          </Card>
+        )}
+
+        {showAdvancesBtn && (
+          <Card sx={{ mb: 3 }}>
+            <CardContent>
+              <MDTypography variant="h6">Advance payments</MDTypography>
+              <MDTypography
+                variant="button"
+                color="text"
+                fontWeight="regular"
+                display="block"
+                mb={2}
+              >
+                Money a tenant paid ahead can pay bills that came later. Check the bills of the
+                month first.
+              </MDTypography>
+              <Button variant="contained" color="primary" onClick={() => setAdvancesOpen(true)}>
+                Use advances
+              </Button>
             </CardContent>
           </Card>
         )}
@@ -173,6 +205,13 @@ function InvoicesPage() {
         open={retryDialogOpen}
         onClose={() => setRetryDialogOpen(false)}
         onSuccess={handleRetrySuccess}
+        marketId={marketId}
+      />
+
+      <AdvancesDialog
+        open={advancesOpen}
+        onClose={() => setAdvancesOpen(false)}
+        onSuccess={handleAdvancesSuccess}
         marketId={marketId}
       />
     </DashboardLayout>
