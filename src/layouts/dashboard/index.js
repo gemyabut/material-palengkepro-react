@@ -78,6 +78,72 @@ function ClickableStatCard({ onClick, ...cardProps }) {
 }
 ClickableStatCard.propTypes = { onClick: PropTypes.func.isRequired };
 
+function arStatus(error, loading) {
+  if (error) return "failed";
+  return loading ? "loading" : "answered";
+}
+
+// W-70 (MDU-084): the three cards of the Accounts Receivable Dashboard, from the answer the page already gets.
+// Each card has its own three states (loading "…", not loaded "—", loaded), never a made-up zero. A figure is usable
+// only if cashAmount accepts it; a count must also be a whole number, 0 or more.
+function ArCards({ status, kpis, onOpen }) {
+  const whole = (value) => (Number.isInteger(value) && value >= 0 ? value : null);
+  const leases = whole(cashAmount({ totals: kpis?.occupancy }, "active_leases"));
+  const debtors = whole(cashAmount({ totals: kpis?.arrears }, "debtor_count"));
+  const owed = cashAmount({ totals: kpis?.arrears }, "total_outstanding");
+  const collected = cashAmount({ totals: kpis?.collections }, "total_payments");
+  const leasesCard = cashCard(status, leases, "status Active");
+  if (status === "answered" && leases !== null) leasesCard.count = String(leases);
+  const unpaidCard = cashCard(
+    status,
+    debtors === null ? null : owed,
+    `Tenants: ${debtors} · also bills not due yet`
+  );
+  const collectedCard = cashCard(status, collected, "also payments not posted yet");
+  return (
+    <MDBox mt={3} mb={1}>
+      <Grid container spacing={3}>
+        <Grid item xs={12} sm={6} md={4}>
+          <ClickableStatCard
+            onClick={() => onOpen("/Leases")}
+            color="info"
+            icon={<Icon fontSize="large">assignment</Icon>}
+            title="Active leases"
+            count={leasesCard.count}
+            percentage={{ color: "info", amount: "", label: leasesCard.label }}
+          />
+        </Grid>
+        <Grid item xs={12} sm={6} md={4}>
+          <ClickableStatCard
+            onClick={() => onOpen("/aging")}
+            color="warning"
+            icon={<Icon fontSize="large">receipt_long</Icon>}
+            title="Unpaid bills"
+            count={unpaidCard.count}
+            percentage={{ color: "warning", amount: "", label: unpaidCard.label }}
+          />
+        </Grid>
+        <Grid item xs={12} sm={6} md={4}>
+          <ClickableStatCard
+            onClick={() => onOpen("/reports")}
+            color="success"
+            icon={<Icon fontSize="large">payments</Icon>}
+            title="Collections this month"
+            count={collectedCard.count}
+            percentage={{ color: "success", amount: "", label: collectedCard.label }}
+          />
+        </Grid>
+      </Grid>
+    </MDBox>
+  );
+}
+ArCards.propTypes = {
+  status: PropTypes.string.isRequired,
+  kpis: PropTypes.object, // eslint-disable-line react/forbid-prop-types
+  onOpen: PropTypes.func.isRequired,
+};
+ArCards.defaultProps = { kpis: null };
+
 // Arrears aging buckets — shown to admin & executive (aggregate ₱, no transaction rows).
 function AgingCard({ arrears }) {
   const buckets = arrears?.buckets || {};
@@ -305,6 +371,9 @@ export default function Dashboard() {
     return (
       <DashboardLayout>
         <DashboardNavbar />
+        {role === "accounts_receivable" && (
+          <ArCards status={arStatus(error, loading)} kpis={stats?.kpis} onOpen={navigate} />
+        )}
         <RoleWelcome
           name={fullName || userProfile?.full_name || userProfile?.username || ""}
           links={sidebarLinksForRole(routes, rawRole)}
