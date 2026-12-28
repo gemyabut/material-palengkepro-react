@@ -43,6 +43,14 @@ function getRole() {
 
 const peso = (v) => `₱${Number(v ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}`;
 
+// W-90 (MDU-089): the four buckets of GET /api/finance/aging/ (by_bucket), labelled as on the Aging page's chart.
+const AGING_BUCKETS = [
+  ["current", "Current"],
+  ["d31_60", "31–60 Days"],
+  ["d61_90", "61–90 Days"],
+  ["d90_plus", "90+ Days"],
+];
+
 const TABS = ["SOA", "Aging", "Collections", "Occupancy", "Lease Expiration", "Delinquent"];
 
 function SimpleTable({ columns, rows }) {
@@ -168,17 +176,17 @@ export default function Reports() {
               {tab === 1 && data && (
                 <MDBox>
                   <MDTypography variant="h6" mb={1}>
-                    Outstanding {peso(data.total_outstanding)} · {data.debtor_count} debtors (as of{" "}
-                    {data.as_of})
+                    Outstanding {peso(data.by_bucket?.total)} · {data.by_bucket?.tenant_count}{" "}
+                    tenants (as of {data.as_of})
                   </MDTypography>
                   <SimpleTable
                     columns={[
                       { key: "bucket", label: "Bucket" },
                       { key: "amount", label: "Amount", align: "right" },
                     ]}
-                    rows={Object.entries(data.buckets || {}).map(([bucket, amount]) => ({
+                    rows={AGING_BUCKETS.map(([key, bucket]) => ({
                       bucket,
-                      amount: peso(amount),
+                      amount: peso(data.by_bucket?.[key]),
                     }))}
                   />
                 </MDBox>
