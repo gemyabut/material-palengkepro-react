@@ -31,7 +31,7 @@ import {
   signOwner,
   reopenPeriod,
   closePeriodManually,
-  periodClosePdfUrl,
+  openPeriodClosePdf,
 } from "api/periodClose";
 import { getCashAccountabilityDashboard } from "api/cashAccountability";
 import { getMarket } from "api/markets";
@@ -229,9 +229,12 @@ export default function MonthlyClosePage() {
     }
   };
 
-  const handleDownloadPdf = () => {
-    const url = periodClosePdfUrl(id);
-    window.open(`/api${url}`, "_blank");
+  const handleDownloadPdf = async () => {
+    try {
+      await openPeriodClosePdf(id);
+    } catch (e) {
+      showSnack(e?.message || "The PDF could not be opened.", "error");
+    }
   };
 
   const inv = pc?.status === "CLOSED"
