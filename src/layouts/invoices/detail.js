@@ -10,6 +10,7 @@ import { Button, Chip, Divider, Grid, Paper, Snackbar, Tooltip } from "@mui/mate
 import CircularProgress from "@mui/material/CircularProgress";
 import InvoiceLinesTable from "./components/InvoiceLinesTable";
 import PaymentApplicationsTable from "./components/PaymentApplicationsTable";
+import BillHistory from "./components/BillHistory";
 import { canViewInvoices } from "utils/permissions";
 import { toLocalDateString } from "utils/dates";
 
@@ -178,6 +179,14 @@ function InvoiceDetailPage() {
         <MDTypography variant="h6" mb={1}>Invoice Lines</MDTypography>
         <MDBox mb={3}>
           <InvoiceLinesTable lines={invoice.lines || []} />
+        </MDBox>
+
+        {/* ── Bill history (W-91) ── */}
+        <MDTypography variant="h6" mb={1}>
+          Bill history
+        </MDTypography>
+        <MDBox mb={3}>
+          <BillHistory history={invoice.history || []} />
         </MDBox>
 
         {/* ── Payment Applications ── */}
