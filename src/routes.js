@@ -322,6 +322,17 @@ const routes = [
     allowedRoles: [ROLE.EXEC, ROLE.FIN, ROLE.MKT, ROLE.AR, ROLE.ACC, ROLE.CSH],
   },
   {
+    // W-90 (MDU-093): the queue of deductions waiting for approval gets its menu entry (it had only its address).
+    type: "collapse",
+    name: "Deduction Approvals",
+    key: "deduction-approval-queue",
+    icon: <Icon fontSize="small">fact_check</Icon>,
+    route: "/deposit-batches/deductions/pending",
+    component: <DeductionApprovalQueue />,
+    sidenavGroup: "Treasury",
+    allowedRoles: [ROLE.EXEC, ROLE.FIN, ROLE.MKT],
+  },
+  {
     type: "route",
     name: "Deposit Batch Detail",
     key: "deposit-batch-detail",
@@ -334,13 +345,6 @@ const routes = [
     key: "deposit-batch-create",
     route: "/deposit-batches/new",
     component: <CreateDepositBatchPage />,
-  },
-  {
-    type: "route",
-    name: "Deduction Approval Queue",
-    key: "deduction-approval-queue",
-    route: "/deposit-batches/deductions/pending",
-    component: <DeductionApprovalQueue />,
   },
   {
     type: "collapse",

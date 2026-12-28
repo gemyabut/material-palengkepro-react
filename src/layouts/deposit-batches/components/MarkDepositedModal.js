@@ -34,7 +34,7 @@ export default function MarkDepositedModal({ open, batch, onClose, onConfirm, su
   const [denomFields, setDenomFields] = useState(EMPTY_DENOM);
 
   // Cash total from batch (for denomination variance display in the optional section)
-  const cashTotal = parseFloat(batch?.totals?.cash ?? batch?.total_to_bank ?? 0);
+  const cashTotal = parseFloat(batch?.net_to_deposit ?? 0); // W-89: what the deposit really moves
 
   const handleFile = (e) => {
     const f = e.target.files[0];
